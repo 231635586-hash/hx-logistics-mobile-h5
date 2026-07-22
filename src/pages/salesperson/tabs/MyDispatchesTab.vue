@@ -18,6 +18,7 @@ import type { DispatchMock, DispatchStatus } from '@/mock/dispatches'
 import { DISPATCH_STATUS_MAP } from '@/constants/dispatchStatus'
 import EmptyState from '@/components/EmptyState.vue'
 import AppButton from '@/components/AppButton.vue'
+import DispatchCard from '@/components/DispatchCard.vue'
 
 type StatusFilter = 'all' | 'pending_confirm' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled'
 
@@ -99,18 +100,7 @@ function getFlowIndex(status: DispatchStatus): number {
   return -1
 }
 
-// ===== 取消按钮权限 =====
-function canCancel(status: DispatchStatus): boolean {
-  // 草稿/待确认/已确认 状态可取消（物流公司接手后不再允许取消）
-  return ['draft', 'pending_confirm', 'confirmed'].includes(status)
-}
-
-function formatDate(iso?: string): string {
-  if (!iso) return '-'
-  const d = new Date(iso.replace(' ', 'T'))
-  if (isNaN(d.getTime())) return '-'
-  return `${d.getMonth() + 1}/${d.getDate()}`
-}
+// ===== 取消按钮权限（已下放到 DispatchCard 共享组件，本组件不再实现）=====
 
 // ===== 筛选器配置 =====
 const statusFilters: { key: StatusFilter; label: string }[] = [
@@ -176,64 +166,18 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
       />
     </view>
 
-    <!-- ===== 调车单列表 ===== -->
+    <!-- ===== 调车单列表（共享 DispatchCard 组件） ===== -->
     <view v-else class="list">
-      <view v-for="d in filteredDispatches" :key="d.id" class="dispatch-card">
-        <!-- 头部:订单号 + 当前状态 -->
-        <view class="card-head">
-          <text class="dispatch-no">{{ d.dispatchNo }}</text>
-          <view :class="['status-tag', 'tag-' + DISPATCH_STATUS_MAP[d.status].cssClass]">
-            {{ DISPATCH_STATUS_MAP[d.status].label }}
-          </view>
-        </view>
-
-        <!-- 简明信息 -->
-        <view class="info-row">
-          <image class="info-icon" src="/static/icons/customer.svg" mode="aspectFit" />
-          <text class="info-label">客户</text>
-          <text class="info-value">{{ d.customerName }}</text>
-        </view>
-        <view class="info-row">
-          <image class="info-icon" src="/static/icons/yard.svg" mode="aspectFit" />
-          <text class="info-label">园区</text>
-          <text class="info-value">{{ d.yardNames.join('、') }}</text>
-        </view>
-        <view class="info-row">
-          <image class="info-icon" src="/static/icons/clock.svg" mode="aspectFit" />
-          <text class="info-label">装货</text>
-          <text class="info-value">{{ formatDate(d.expectedLoadTime) }}</text>
-        </view>
-
-        <!-- 状态流转时间线 -->
-        <view class="flow">
-          <view
-            v-for="(node, idx) in flowNodes"
-            :key="node.key"
-            class="flow-node"
-            :class="{
-              active: idx === getFlowIndex(d.status),
-              done: idx < getFlowIndex(d.status),
-            }"
-          >
-            <view class="flow-dot"></view>
-            <text class="flow-label">{{ node.label }}</text>
-            <view v-if="idx !== flowNodes.length - 1" class="flow-line"></view>
-          </view>
-        </view>
-
-        <!-- P1-2：操作按钮（详情 / 取消） -->
-        <view class="card-actions">
-          <button class="btn-detail" @click="emit('viewDetail', d)">
-            <image class="btn-icon" src="/static/icons/list.svg" mode="aspectFit" />
-            详情
-          </button>
-          <button
-            v-if="canCancel(d.status)"
-            class="btn-cancel"
-            @click="emit('cancel', d)"
-          >取消</button>
-        </view>
-      </view>
+      <DispatchCard
+        v-for="d in filteredDispatches"
+        :key="d.id"
+        :item="d"
+        mode="list"
+        show-flow-timeline
+        show-actions
+        @view-detail="emit('viewDetail', $event)"
+        @cancel="emit('cancel', $event)"
+      />
     </view>
 
     <!-- ===== 浮动新建按钮（圆形 icon FAB，仅当有调车单时显示） ===== -->
@@ -327,141 +271,9 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
   margin-top: var(--space-md);
 }
 
-/* ===== 调车单卡 ===== */
+/* ===== 调车单列表（卡片渲染已迁到 components/DispatchCard.vue） ===== */
 .list { padding: 0 var(--space-md); }
-.dispatch-card {
-  background: var(--color-card);
-  border-radius: var(--radius-lg);
-  padding: var(--space-md);
-  margin-bottom: var(--space-md);
-  box-shadow: var(--shadow-sm);
-}
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: var(--space-sm);
-  margin-bottom: var(--space-sm);
-  border-bottom: 1rpx solid var(--color-bg);
-}
-.dispatch-no {
-  font-size: var(--font-size-card-title);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  font-family: var(--font-family-mono);
-}
-.info-row {
-  display: flex;
-  align-items: center;
-  margin-bottom: 8rpx;
-}
-.info-icon {
-  width: 32rpx;
-  height: 32rpx;
-  color: var(--role-sales);
-}
-.info-label {
-  font-size: var(--font-size-sub);
-  color: var(--color-text-secondary);
-  width: 80rpx;
-  margin-left: var(--space-xs);
-}
-.info-value {
-  flex: 1;
-  font-size: var(--font-size-body);
-  color: var(--color-text-primary);
-}
-
-/* ===== 状态流转 ===== */
-.flow {
-  display: flex;
-  align-items: flex-start;
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1rpx dashed var(--color-divider);
-}
-.flow-node {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-}
-.flow-dot {
-  width: 16rpx;
-  height: 16rpx;
-  border-radius: 50%;
-  background: var(--color-divider);
-  margin-bottom: 4rpx;
-}
-.flow-label {
-  font-size: var(--font-size-mini);
-  color: var(--color-text-placeholder);
-}
-.flow-line {
-  position: absolute;
-  top: 8rpx;
-  left: 50%;
-  width: 100%;
-  height: 2rpx;
-  background: var(--color-divider);
-}
-.flow-node.done .flow-dot { background: var(--color-status-completed); }
-.flow-node.done .flow-label { color: var(--color-text-regular); }
-.flow-node.done .flow-line { background: var(--color-status-completed); }
-.flow-node.active .flow-dot {
-  background: var(--role-sales);
-  box-shadow: 0 0 0 6rpx var(--role-sales-light);
-}
-.flow-node.active .flow-label {
-  color: var(--role-sales);
-  font-weight: var(--font-weight-semibold);
-}
-
-/* ===== 操作按钮（P1-2） ===== */
-.card-actions {
-  display: flex;
-  gap: var(--space-sm);
-  margin-top: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1rpx solid var(--color-divider);
-}
-.btn-detail {
-  flex: 1;
-  min-height: 88rpx; /* mobile-design-system 触摸目标 */
-  background: var(--color-brand-bg);
-  color: var(--role-sales);
-  border: 1rpx solid var(--role-sales);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sub);
-  font-weight: var(--font-weight-medium);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
-}
-.btn-cancel {
-  flex: 1;
-  min-height: 88rpx; /* mobile-design-system 触摸目标 */
-  background: var(--color-card);
-  color: var(--color-danger);
-  border: 1rpx solid var(--color-danger);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sub);
-  font-weight: var(--font-weight-medium);
-}
-.btn-icon {
-  width: 28rpx;
-  height: 28rpx;
-}
-
-/* StatusTag 样式由 components/StatusTag.vue 提供 */
-:deep(.status-tag) {
-  font-size: var(--font-size-mini);
-  padding: 4rpx 12rpx;
-  border-radius: var(--radius-pill);
-  font-weight: var(--font-weight-medium);
-}
+/* DispatchCard 自带 list 边距，这里只保留外层容器间距 */
 
 /* ===== 浮动新建按钮（圆形 icon FAB，与库存 Tab 同款） ===== */
 .fab-wrap {

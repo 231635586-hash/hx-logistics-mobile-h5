@@ -1,51 +1,104 @@
 <script setup lang="ts">
 /**
- * 派车单卡 — 列表/工作台通用 (v2.0 · 接入 mobile-design-system skill)
+ * 派车单卡 — 列表/工作台通用 (v3.0 · 通用化扩展)
+ * --------------------------------------------------------------
+ * 用途：
+ *   - 司机端：MyDispatchesTab（mode=list） / GpsTab（mode=compact）
+ *   - 业务员端：WorkbenchTab 最近订单（mode=compact）/ MyDispatchesTab 完整版
  *
  * 用法：
+ *   <!-- 司机端（保持 v2.0 行为） -->
+ *   <DispatchCard :item="d" @tap="..." @queue="..." />
+ *
+ *   <!-- 业务员端 完整模式（含 timeline + 详情/取消按钮） -->
  *   <DispatchCard
- *     :item="dispatch"
- *     @tap="goDetail"
- *     @navigate="navigateToYard"
- *     @queue="handleScanQueue"
+ *     :item="d"
+ *     mode="list"
+ *     show-flow-timeline
+ *     show-actions
+ *     @view-detail="..." @cancel="..."
  *   />
  *
- * v2.0 改进：
- *   - 4 处业务元素硬编码 hex → 业务 status token（修复 skill Pre-Flight §5 反例 1）
- *   - 卡片左边框颜色按 status 自动变（pending/loading/completed/cancelled/transit）
- *   - transition 物理反馈（按压 scale + shadow 加深）
- *   - role="article" 语义化
- *   - reduced-motion 降级
+ *   <!-- 工作台 最近订单 紧凑模式 -->
+ *   <DispatchCard :item="d" mode="compact" show-actions @view-detail="..." />
  *
- * 业务（v0.3.0-M2.2 v2 状态机）：
- *   - 状态徽章 + 派车单号 + 园区/客户/货物 + 预计时间 + 方向
- *   - 司机无需手动接单/拒单：dispatcher 派车后即默认接单
- *   - status='dispatched' 时显示 [导航前往园区] + [扫码排队] 两个按钮
- *   - queued 状态：等待库房员开闸
+ * v3.0 改进：
+ *   - 增加 showFlowTimeline / showActions props（默认 false，向后兼容司机端）
+ *   - 增加 viewDetail / cancel 事件（业务员端用）
+ *   - tap 事件触发时同时 emit viewDetail（保持司机端 @tap 不变行为）
+ *   - 5 节点状态流转 timeline 内聚在卡片内（业务员端用）
+ *   - 取消按钮自动按状态权限判断（仅 draft/pending_confirm/confirmed 可点）
  */
 
 import { computed } from 'vue'
 import StatusTag from './StatusTag.vue'
 import { DISPATCH_STATUS_MAP } from '@/constants/dispatchStatus'
-import type { DispatchMock } from '@/mock/dispatches'
+import type { DispatchMock, DispatchStatus } from '@/mock/dispatches'
 
 interface Props {
   item: DispatchMock
   /** 显示模式：list = 完整信息 / compact = 工作台紧凑 */
   mode?: 'list' | 'compact'
+  /** 是否显示 5 节点状态流转 timeline（业务员端用，默认 false） */
+  showFlowTimeline?: boolean
+  /** 是否显示【详情 / 取消】操作按钮（默认 false） */
+  showActions?: boolean
+  /** 是否允许显示取消按钮（仅 showActions=true 时生效，默认 true） */
+  showCancel?: boolean
 }
-const props = withDefaults(defineProps<Props>(), { mode: 'list' })
+const props = withDefaults(defineProps<Props>(), {
+  mode: 'list',
+  showFlowTimeline: false,
+  showActions: false,
+  showCancel: true,
+})
 
 const emit = defineEmits<{
   (e: 'tap', item: DispatchMock): void
   /** D-Fix-10：司机点 [扫码排队] → 触发 markYardQueuedByScan */
   (e: 'queue', item: DispatchMock): void
+  /** 业务员端：点详情时触发（与 tap 等价，语义化命名） */
+  (e: 'viewDetail', item: DispatchMock): void
+  /** 业务员端：点取消时触发（仅状态可取消时按钮显示） */
+  (e: 'cancel', item: DispatchMock): void
 }>()
 
 /** 当前订单对应业务 cssClass（pending / entering / loading / leaving / transit / completed / cancelled） */
 const cssClass = computed(() => DISPATCH_STATUS_MAP[props.item.status].cssClass)
 const edgeClass = computed(() => `edge-${cssClass.value}`)
 
+/** 5 节点状态流转（业务员端 timeline 用） */
+const flowNodes = [
+  { key: 'pending_confirm', label: '已创建' },
+  { key: 'confirmed', label: '已确认' },
+  { key: 'dispatched', label: '已派车' },
+  { key: 'entering', label: '司机入场' },
+  { key: 'driver_confirmed', label: '已确认完成' },
+] as const
+
+function getFlowIndex(status: DispatchStatus): number {
+  const idx = flowNodes.findIndex((n) => n.key === status)
+  if (idx >= 0) return idx
+  if (['loading', 'leaving', 'in_transit', 'driver_confirmed', 'completed'].includes(status)) {
+    return 3 // 已派车之后
+  }
+  return -1
+}
+
+/** 取消按钮权限：草稿/待确认/已确认 状态可取消 */
+function canCancel(status: DispatchStatus): boolean {
+  return ['draft', 'pending_confirm', 'confirmed'].includes(status)
+}
+
+/** 日期格式化（业务员端时间线用） */
+function formatDate(iso?: string): string {
+  if (!iso) return '-'
+  const d = new Date(iso.replace(' ', 'T'))
+  if (isNaN(d.getTime())) return '-'
+  return `${d.getMonth() + 1}/${d.getDate()}`
+}
+
+/** 司机端时间格式化（今天 HH:mm / 昨天 / N 天前 / M月D日） */
 function formatTime(iso: string): string {
   if (!iso) return '-'
   const d = new Date(iso.replace(' ', 'T'))
@@ -59,12 +112,21 @@ function formatTime(iso: string): string {
   if (diff < day * 7) return `${Math.floor(diff / day)}天前`
   return `${d.getMonth() + 1}月${d.getDate()}日`
 }
+
+const flowIndex = computed(() => getFlowIndex(props.item.status))
+const showCancelBtn = computed(() => props.showCancel && canCancel(props.item.status))
+
+/** 整卡点击触发 tap，同时 emit viewDetail（语义化别名） */
+function onCardTap() {
+  emit('tap', props.item)
+  emit('viewDetail', props.item)
+}
 </script>
 
 <template>
   <view
     :class="['dispatch-card', edgeClass]"
-    @click="emit('tap', item)"
+    @click="onCardTap"
     role="article"
   >
     <!-- 头部：单号 + 状态 -->
@@ -92,8 +154,25 @@ function formatTime(iso: string): string {
       </view>
     </view>
 
-    <!-- 底部：时间 + 方向 + chevron -->
-    <view class="card-footer">
+    <!-- v3.0：业务员端 5 节点状态流转 timeline -->
+    <view v-if="showFlowTimeline && mode === 'list'" class="flow">
+      <view
+        v-for="(node, idx) in flowNodes"
+        :key="node.key"
+        class="flow-node"
+        :class="{
+          active: idx === flowIndex,
+          done: idx < flowIndex,
+        }"
+      >
+        <view class="flow-dot"></view>
+        <text class="flow-label">{{ node.label }}</text>
+        <view v-if="idx !== flowNodes.length - 1" class="flow-line"></view>
+      </view>
+    </view>
+
+    <!-- 底部：时间 + 方向 + chevron（司机端 compact 模式） -->
+    <view v-if="!showActions && mode !== 'list'" class="card-footer">
       <view class="footer-left">
         <text class="time-text">{{ formatTime(item.expectedLoadTime) }}</text>
         <text class="direction-text">{{ item.direction }}</text>
@@ -101,8 +180,21 @@ function formatTime(iso: string): string {
       <view class="arrow-icon" aria-hidden="true">›</view>
     </view>
 
+    <!-- v3.0：业务员端【详情/取消】操作按钮（showActions=true） -->
+    <view v-if="showActions" class="card-actions card-actions-buttons" @click.stop>
+      <button class="btn-detail" @click="emit('viewDetail', item)">
+        <image class="btn-icon" src="/static/icons/list.svg" mode="aspectFit" />
+        详情
+      </button>
+      <button
+        v-if="showCancelBtn"
+        class="btn-cancel"
+        @click="emit('cancel', item)"
+      >取消</button>
+    </view>
+
     <!-- D-Fix-10：司机端不需要导航按钮，只保留【扫码排队】 -->
-    <view v-if="item.status === 'dispatched'" class="card-actions card-actions-single" @click.stop>
+    <view v-else-if="item.status === 'dispatched'" class="card-actions card-actions-single" @click.stop>
       <button class="btn-scan btn-scan-full" @click="emit('queue', item)">
         <text class="btn-scan-emoji" aria-hidden="true">📱</text>
         扫码排队
@@ -300,6 +392,86 @@ function formatTime(iso: string): string {
   font-size: var(--font-size-sub);
   color: var(--color-status-entering-text);
   font-weight: var(--fw-medium);
+}
+
+/* ============ v3.0：业务员端 5 节点状态流转 timeline ============ */
+.flow {
+  display: flex;
+  align-items: flex-start;
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1rpx dashed var(--color-divider);
+}
+.flow-node {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+.flow-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: var(--color-divider);
+  margin-bottom: 4rpx;
+}
+.flow-label {
+  font-size: var(--font-size-mini);
+  color: var(--color-text-placeholder);
+}
+.flow-line {
+  position: absolute;
+  top: 8rpx;
+  left: 50%;
+  width: 100%;
+  height: 2rpx;
+  background: var(--color-divider);
+}
+.flow-node.done .flow-dot { background: var(--color-status-completed); }
+.flow-node.done .flow-label { color: var(--color-text-regular); }
+.flow-node.done .flow-line { background: var(--color-status-completed); }
+.flow-node.active .flow-dot {
+  background: var(--role-sales);
+  box-shadow: 0 0 0 6rpx var(--role-sales-light);
+}
+.flow-node.active .flow-label {
+  color: var(--role-sales);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ============ v3.0：业务员端【详情/取消】操作按钮 ============ */
+.card-actions-buttons {
+  display: flex;
+  gap: var(--space-sm);
+}
+.btn-detail {
+  flex: 1;
+  min-height: 88rpx; /* mobile-design-system 触摸目标 */
+  background: var(--color-brand-bg);
+  color: var(--role-sales);
+  border: 1rpx solid var(--role-sales);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sub);
+  font-weight: var(--font-weight-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+.btn-cancel {
+  flex: 1;
+  min-height: 88rpx;
+  background: var(--color-card);
+  color: var(--color-danger);
+  border: 1rpx solid var(--color-danger);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sub);
+  font-weight: var(--font-weight-medium);
+}
+.btn-icon {
+  width: 28rpx;
+  height: 28rpx;
 }
 
 /* ============ Reduced-motion 降级（Pre-Flight 第 5 项强制） ============ */
