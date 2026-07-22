@@ -54,30 +54,14 @@ const inventoryByStatus = computed(() => {
   return map
 })
 
-// 业绩 KPI（3 项）
-// - 本月完成订单：状态=completed 且 importDate 在当月
-// - 维护库存件数：所有库存 quantity 累加（按箱计算）
-// - 客户数：去重 customerId（mock 阶段从 dispatchList + inventoryList 合并去重）
-const performanceKPI = computed(() => {
+// 订单详情：单 KPI（本月完成订单）
+// - 状态=completed 且 expectedLoadTime 在当月
+const monthCompletedOrders = computed(() => {
   const now = new Date()
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-
-  const monthCompleted = props.dispatchList.filter((d) => {
-    // mock 数据 expectedLoadTime 是字符串，这里用它近似判断「当月」
-    return d.status === 'completed' && d.expectedLoadTime >= monthStart.slice(0, 10)
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
+  return props.dispatchList.filter((d) => {
+    return d.status === 'completed' && d.expectedLoadTime >= monthStart
   }).length
-
-  const totalBoxes = props.inventoryList.reduce((sum, i) => sum + i.quantity, 0)
-
-  const customerSet = new Set<string>()
-  props.dispatchList.forEach((d) => d.customerId && customerSet.add(d.customerId))
-  props.inventoryList.forEach((i) => i.customerId && customerSet.add(i.customerId))
-
-  return {
-    monthCompleted,
-    totalBoxes,
-    customerCount: customerSet.size,
-  }
 })
 
 // 当前进行中（取第一个 active 的订单）
@@ -215,21 +199,12 @@ const flowNodes = [
       </view>
     </view>
 
-    <!-- ===== 业绩概览 KPI（3 项） ===== -->
-    <view class="wb-kpi">
-      <text class="wb-section-title">业绩概览</text>
+    <!-- ===== 订单详情（单 KPI：本月完成订单） ===== -->
+    <view class="wb-order-summary">
       <view class="wb-kpi-row">
-        <view class="wb-kpi-item highlight">
-          <text class="wb-kpi-num">{{ performanceKPI.monthCompleted }}</text>
+        <view class="wb-kpi-item highlight wb-kpi-item-single">
+          <text class="wb-kpi-num">{{ monthCompletedOrders }}</text>
           <text class="wb-kpi-label">本月完成订单</text>
-        </view>
-        <view class="wb-kpi-item">
-          <text class="wb-kpi-num">{{ performanceKPI.totalBoxes }}</text>
-          <text class="wb-kpi-label">维护库存(箱)</text>
-        </view>
-        <view class="wb-kpi-item">
-          <text class="wb-kpi-num">{{ performanceKPI.customerCount }}</text>
-          <text class="wb-kpi-label">维护客户数</text>
         </view>
       </view>
     </view>
@@ -359,17 +334,13 @@ const flowNodes = [
 .wb-inv-chip.status-shipped .wb-inv-num  { color: #1677ff; }
 .wb-inv-chip.status-voided .wb-inv-num  { color: #8c8c8c; }
 
-/* ===== 业绩 KPI ===== */
-.wb-kpi {
+/* ===== 订单详情（单 KPI 卡片） ===== */
+.wb-order-summary {
   background: var(--color-card);
   margin: 0 var(--space-md) var(--space-md);
   border-radius: var(--radius-lg);
   padding: var(--space-md);
   box-shadow: var(--shadow-sm);
-}
-.wb-kpi .wb-section-title {
-  display: block;
-  margin-bottom: var(--space-md);
 }
 .wb-kpi-row {
   display: flex;
@@ -380,11 +351,17 @@ const flowNodes = [
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--space-sm);
+  padding: var(--space-md) var(--space-sm);
   background: var(--color-bg);
   border-radius: var(--radius-md);
   min-height: 88rpx; /* 触摸目标 */
   justify-content: center;
+}
+/* 单 KPI 视觉强化：更大数字 + 上下内边距 */
+.wb-kpi-item-single {
+  background: linear-gradient(135deg, var(--color-brand-bg) 0%, rgba(19, 194, 194, 0.08) 100%);
+  padding: var(--space-lg) var(--space-md);
+  min-height: 120rpx;
 }
 .wb-kpi-num {
   font-size: var(--font-size-display);
@@ -393,10 +370,18 @@ const flowNodes = [
   font-family: var(--font-family-mono);
   line-height: 1.2;
 }
+.wb-kpi-item-single .wb-kpi-num {
+  font-size: 48rpx; /* 单 KPI 时数字更突出 */
+  font-weight: var(--font-weight-bold);
+}
 .wb-kpi-label {
   font-size: var(--font-size-mini);
   color: var(--color-text-secondary);
   margin-top: 4rpx;
+}
+.wb-kpi-item-single .wb-kpi-label {
+  font-size: var(--font-size-sub);
+  color: var(--color-text-regular);
 }
 .wb-kpi-item.highlight .wb-kpi-num { color: var(--role-sales); }
 
