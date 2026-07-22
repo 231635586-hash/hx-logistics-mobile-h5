@@ -777,13 +777,13 @@ html.hx-frame-on .bottom-bar {
   padding: 4rpx 16rpx;
   border-radius: var(--radius-pill);
   font-size: var(--font-size-caption);
-  background: rgba(250, 140, 22, 0.12);
-  color: #fa8c16;
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
   font-weight: var(--font-weight-medium);
 }
 .overtime-tag.dept-tag {
-  background: rgba(255, 77, 79, 0.12);
-  color: #ff4d4f;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 .overtime-value {
   font-size: var(--font-size-body);
