@@ -2,11 +2,15 @@ import { createSSRApp, createApp as createVueApp } from 'vue'
 import App from './App.vue'
 import { createPinia } from 'pinia'
 import DemoControlPanel from './components/DemoControlPanel.vue'
+import { ensureCacheVersion } from './utils/cacheVersion'
 
 /**
  * 主 App 实例 — 挂载到 #app（uni-app runtime 管理）
  */
 export function createApp() {
+  // 功能更新后自动清理历史缓存（须早于任何 store 读取 / DemoControlPanel 挂载）
+  ensureCacheVersion()
+
   const app = createSSRApp(App)
   app.use(createPinia())
   return {
