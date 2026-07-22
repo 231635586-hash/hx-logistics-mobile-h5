@@ -86,12 +86,6 @@ const sortedInventory = computed(() => {
     .sort((a, b) => b.id.localeCompare(a.id))
 })
 
-// KPI（按当前筛选计算）
-const kpiTotal = computed(() => sortedInventory.value.length)
-const kpiInStock = computed(() => sortedInventory.value.filter((i) => i.status === 'in_stock').length)
-const kpiLocked = computed(() => sortedInventory.value.filter((i) => i.status === 'locked').length)
-const kpiShipped = computed(() => sortedInventory.value.filter((i) => i.status === 'shipped').length)
-
 // ============== 库龄着色 ==============
 function ageColorClass(age?: number): string {
   if (age == null) return ''
@@ -163,26 +157,6 @@ function formatWeight(w?: number): string {
         placeholder="搜索 物料编码 / 物料名 / 客户名"
         custom-class="inventory-search"
       />
-    </view>
-
-    <!-- ===== KPI 4 项 ===== -->
-    <view class="stat-row">
-      <view class="stat-item">
-        <text class="stat-num">{{ kpiTotal }}</text>
-        <text class="stat-label">总项数</text>
-      </view>
-      <view class="stat-item success">
-        <text class="stat-num">{{ kpiInStock }}</text>
-        <text class="stat-label">已入库</text>
-      </view>
-      <view class="stat-item warn">
-        <text class="stat-num">{{ kpiLocked }}</text>
-        <text class="stat-label">已锁定</text>
-      </view>
-      <view class="stat-item info">
-        <text class="stat-num">{{ kpiShipped }}</text>
-        <text class="stat-label">已发货</text>
-      </view>
     </view>
 
     <!-- ===== 空状态 ===== -->
@@ -291,11 +265,9 @@ function formatWeight(w?: number): string {
       <view class="list-bottom-spacer" />
     </view>
 
-    <!-- ===== 浮动新建按钮（库存非空时显示） ===== -->
-    <view v-if="props.inventory.length > 0" class="fab-wrap">
-      <AppButton variant="primary" size="lg" custom-class="fab-btn" @click="emit('createNew')">
-        + 新建商品
-      </AppButton>
+    <!-- ===== 浮动新建按钮（圆形 icon FAB，库存非空时显示） ===== -->
+    <view v-if="props.inventory.length > 0" class="fab-wrap" @click="emit('createNew')">
+      <image class="fab-icon" src="/static/icons/plus.svg" mode="aspectFit" />
     </view>
   </view>
 </template>
@@ -358,33 +330,6 @@ function formatWeight(w?: number): string {
 :deep(.inventory-search) {
   /* AppSearch 已自带样式，这里只覆盖外边距 */
 }
-
-/* ===== KPI ===== */
-.stat-row {
-  background: var(--color-card);
-  margin: var(--space-md);
-  border-radius: var(--radius-lg);
-  padding: var(--space-md);
-  display: flex;
-  justify-content: space-around;
-  box-shadow: var(--shadow-sm);
-}
-.stat-item { flex: 1; text-align: center; }
-.stat-num {
-  display: block;
-  font-size: var(--font-size-display);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-  margin-bottom: 4rpx;
-  font-family: var(--font-family-mono);
-}
-.stat-label {
-  font-size: var(--font-size-mini);
-  color: var(--color-text-secondary);
-}
-.stat-item.success .stat-num { color: var(--color-status-completed); }
-.stat-item.warn .stat-num { color: var(--color-status-locked); }
-.stat-item.info .stat-num { color: var(--color-status-shipped); }
 
 /* ===== 空状态 ===== */
 .empty-wrap { padding: 60rpx var(--space-md); }
@@ -595,16 +540,34 @@ function formatWeight(w?: number): string {
 
 .list-bottom-spacer { height: 40rpx; }
 
-/* ===== 浮动新建按钮 ===== */
+/* ===== 浮动新建按钮（圆形 icon FAB） ===== */
 .fab-wrap {
   position: fixed;
   right: var(--space-md);
   bottom: 180rpx; /* 避开底部 TabBar（约 100rpx）+ 留 80rpx 边距 */
   z-index: 50;
-}
-:deep(.fab-btn) {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: var(--role-sales, var(--color-brand));
+  color: var(--color-text-on-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 8rpx 24rpx rgba(22, 119, 255, 0.32);
-  padding: 0 var(--space-xl) !important;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out-quart);
+}
+.fab-wrap:active {
+  transform: scale(0.92);
+  opacity: 0.9;
+}
+.fab-icon {
+  width: 56rpx;
+  height: 56rpx;
+  color: var(--color-text-on-brand);
+  filter: brightness(0) invert(1); /* 让 + icon 显示为白色 */
 }
 
 @media (prefers-reduced-motion: reduce) {

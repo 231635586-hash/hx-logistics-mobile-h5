@@ -285,7 +285,7 @@ watch(
         v-for="t in [
           { key: 'workbench' as SalespersonTabKey, label: '工作台', icon: '/static/icons/dashboard.svg' },
           { key: 'orders' as SalespersonTabKey, label: '调车单', icon: '/static/icons/list.svg' },
-          { key: 'inventory' as SalespersonTabKey, label: '库存', icon: '/static/icons/warehouse.svg' },
+          { key: 'inventory' as SalespersonTabKey, label: '库存', icon: '/static/icons/package.svg' },
           { key: 'me' as SalespersonTabKey, label: '我的', icon: '/static/icons/user.svg' },
         ]"
         :key="t.key"
