@@ -387,6 +387,9 @@ function errorMsg(field: string): string {
 <template>
   <view class="modal-mask" @click.self="emit('close')">
     <view class="modal">
+      <!-- 顶部 drag handle（移动端 Bottom Sheet 视觉标识） -->
+      <view class="modal-handle" />
+
       <view class="modal-header">
         <text class="modal-title">
           {{ isView ? '查看库存' : isEdit ? '编辑库存' : '新建商品' }}
@@ -869,34 +872,46 @@ function errorMsg(field: string): string {
 </template>
 
 <style scoped>
-/* ===== Modal 外层 ===== */
+/* ===== Modal 外层（Bottom Sheet 抽屉模式，移动端规范） ===== */
 .modal-mask {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 999;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-md);
+  align-items: flex-end; /* 底部对齐，避免内容多时底部按钮被截断 */
+  justify-content: stretch;
+  padding: 0;
 }
 
 .modal {
   background: var(--color-card);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; /* 仅顶部圆角，底部贴屏幕 */
   width: 100%;
-  max-width: 680rpx;
-  max-height: 90vh;
+  max-width: 100%;
+  height: 92vh; /* 固定高度，几乎占满整个屏幕，确保底部按钮可见 */
+  max-height: 92vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.16);
+}
+
+/* 顶部 drag handle（视觉提示可下拉关闭） */
+.modal-handle {
+  width: 48rpx;
+  height: 6rpx;
+  border-radius: var(--radius-pill);
+  background: var(--color-divider);
+  margin: var(--space-sm) auto;
+  flex-shrink: 0;
 }
 
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-sm) var(--space-lg);
   border-bottom: 1rpx solid var(--color-divider);
   flex-shrink: 0;
 }
@@ -910,16 +925,22 @@ function errorMsg(field: string): string {
   color: var(--color-text-placeholder);
   line-height: 1;
   padding: 0 var(--space-sm);
+  min-width: 56rpx; /* 触摸目标 */
+  min-height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .modal-body {
   flex: 1;
   padding: 0 var(--space-lg);
-  max-height: 70vh;
+  /* 不再 max-height，由父容器高度约束 */
 }
 .modal-footer {
   display: flex;
   gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-md) var(--space-lg)
+          calc(var(--space-md) + env(safe-area-inset-bottom));
   border-top: 1rpx solid var(--color-divider);
   background: var(--color-card);
   flex-shrink: 0;
