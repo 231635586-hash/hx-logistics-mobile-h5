@@ -206,23 +206,19 @@ function formatWeight(w?: number): string {
         class="inv-card"
         :class="ageColorClass(i.age)"
       >
-        <!-- 头部：物料名 + 状态徽章 + 库龄徽章 -->
+        <!-- 头部：物料名 + 全部 chip 横排（密度优化后） -->
         <view class="card-head">
           <text class="material-name">{{ i.materialName }}</text>
-          <view class="head-tags">
-            <view v-if="i.age != null" class="age-badge" :class="ageColorClass(i.age)">
-              {{ ageBadgeText(i.age) }}
-            </view>
+          <view class="head-chips">
             <view class="status-tag" :class="statusClass(i.status)">
               {{ INVENTORY_STATUS_LABEL[i.status] }}
             </view>
+            <view v-if="i.age != null" class="age-badge" :class="ageColorClass(i.age)">
+              {{ ageBadgeText(i.age) }}
+            </view>
+            <text v-if="i.category" class="meta-chip cat-chip">{{ categoryLabel(i.category) }}</text>
+            <text v-if="i.packaging" class="meta-chip pkg-chip">{{ packagingLabel(i.packaging) }}</text>
           </view>
-        </view>
-
-        <!-- 类别 + 包装小标签 -->
-        <view v-if="i.category || i.packaging" class="meta-row">
-          <text v-if="i.category" class="meta-chip cat-chip">{{ categoryLabel(i.category) }}</text>
-          <text v-if="i.packaging" class="meta-chip pkg-chip">{{ packagingLabel(i.packaging) }}</text>
         </view>
 
         <!-- 编码 -->
@@ -239,27 +235,22 @@ function formatWeight(w?: number): string {
           <text class="info-value ellipsis">{{ i.customerName }}</text>
         </view>
 
-        <!-- 箱数 + 总数（双维度） -->
-        <view class="info-row">
+        <!-- 箱数 + 总数 + 净重 + 库存类型（合并为一行业务核心信息） -->
+        <view class="info-row info-row-main">
           <image class="info-icon" src="/static/icons/package.svg" mode="aspectFit" />
           <text class="info-label">箱数</text>
           <text class="info-value qty-value">{{ i.quantity }} 箱</text>
           <text v-if="i.totalQuantity" class="info-sub">/ {{ i.totalQuantity }} 件</text>
+          <text v-if="i.netWeight != null" class="info-sep">·</text>
+          <text v-if="i.netWeight != null" class="weight-value">{{ formatWeight(i.netWeight) }} kg</text>
           <text v-if="stockTypeLabel(i.stockType)" class="stock-type-tag">
             {{ stockTypeLabel(i.stockType) }}
           </text>
         </view>
 
-        <!-- 净重（kg） -->
-        <view v-if="i.netWeight != null" class="info-row">
-          <text class="info-label info-label--offset">净重</text>
-          <text class="info-value weight-value">{{ formatWeight(i.netWeight) }} kg</text>
-        </view>
-
         <!-- 备注 -->
-        <view v-if="i.remark" class="info-row">
-          <text class="info-label info-label--offset">备注</text>
-          <text class="info-value ellipsis remark-text">{{ i.remark }}</text>
+        <view v-if="i.remark" class="info-row remark-row">
+          <text class="remark-text ellipsis">{{ i.remark }}</text>
         </view>
 
         <!-- 操作按钮 -->
@@ -434,30 +425,26 @@ function formatWeight(w?: number): string {
 .inv-card.age-warn::before { background: #fa8c16; }
 .inv-card.age-critical::before { background: #ff4d4f; }
 
-/* 头部 */
+/* 头部（密度优化：物料名 + 全部 chip 横向并排） */
 .card-head {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--space-xs);
   padding-bottom: var(--space-sm);
   margin-bottom: var(--space-sm);
   border-bottom: 1rpx solid var(--color-bg);
-  gap: var(--space-sm);
 }
 .material-name {
   font-size: var(--font-size-card-title);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  flex: 1;
-  min-width: 0;
   line-height: 1.4;
 }
-.head-tags {
+.head-chips {
   display: flex;
-  flex-direction: column;
-  gap: 4rpx;
-  align-items: flex-end;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
 }
 
 /* 状态徽章 */
@@ -491,13 +478,7 @@ function formatWeight(w?: number): string {
   color: #ff4d4f;
 }
 
-/* 元数据小标签（类别 + 包装） */
-.meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-sm);
-}
+/* 元数据小标签（类别 + 包装，在头部横排显示） */
 .meta-chip {
   font-size: var(--font-size-mini);
   padding: 2rpx 10rpx;
@@ -505,12 +486,12 @@ function formatWeight(w?: number): string {
   font-weight: var(--font-weight-medium);
 }
 .cat-chip {
-  background: rgba(82, 196, 26, 0.08);
-  color: #52c41a;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 .pkg-chip {
-  background: rgba(22, 119, 255, 0.08);
-  color: #1677ff;
+  background: var(--color-brand-bg);
+  color: var(--color-brand);
 }
 
 /* 信息行 */
@@ -559,9 +540,14 @@ function formatWeight(w?: number): string {
   margin-left: 4rpx;
   font-family: var(--font-family-mono);
 }
+.info-sep {
+  font-size: var(--font-size-sub);
+  color: var(--color-text-placeholder);
+  margin: 0 var(--space-xs);
+}
 .weight-value {
   font-weight: var(--font-weight-semibold);
-  color: #ff4d4f;
+  color: var(--color-danger);
   font-family: var(--font-family-mono);
 }
 .remark-text {
@@ -576,6 +562,17 @@ function formatWeight(w?: number): string {
   border-radius: var(--radius-sm);
   margin-left: var(--space-xs);
   flex-shrink: 0;
+}
+
+/* 业务核心行（密度优化：箱数 + 总数 + 净重 + 库存类型 合并一行） */
+.info-row-main {
+  margin-top: var(--space-xs);
+  flex-wrap: wrap;
+}
+/* 备注行（密度优化：单独一行，仅显示文字无 icon） */
+.remark-row {
+  margin-top: var(--space-xs);
+  padding-left: 0;
 }
 
 /* 操作按钮 */
