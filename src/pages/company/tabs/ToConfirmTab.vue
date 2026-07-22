@@ -7,6 +7,7 @@
  */
 
 import { computed } from 'vue'
+import EmptyState from '@/components/EmptyState.vue'
 import type { DispatchMock } from '@/mock/dispatches'
 
 const props = defineProps<{
@@ -35,10 +36,8 @@ function formatDate(iso?: string): string {
     </view>
 
     <!-- 空状态 -->
-    <view v-if="list.length === 0" class="empty">
-      <image class="empty-icon" src="/static/icons/list.svg" mode="aspectFit" />
-      <text class="empty-title">暂无待确认的调车单</text>
-      <text class="empty-desc">业务员创建调车单后会出现在这里</text>
+    <view v-if="list.length === 0">
+      <EmptyState icon="/static/icons/list.svg" title="暂无待确认的调车单" desc="业务员创建调车单后会出现在这里" />
     </view>
 
     <!-- 列表 -->
@@ -92,29 +91,7 @@ function formatDate(iso?: string): string {
 }
 .hint-text {
   font-size: var(--font-size-caption);
-  color: #fa8c16;
-}
-
-.empty {
-  text-align: center;
-  padding: 120rpx var(--space-md);
-}
-.empty-icon {
-  width: 120rpx;
-  height: 120rpx;
-  color: var(--color-text-placeholder);
-  margin-bottom: var(--space-md);
-}
-.empty-title {
-  display: block;
-  font-size: var(--font-size-card-title);
-  color: var(--color-text-primary);
-  margin-bottom: var(--space-xs);
-}
-.empty-desc {
-  display: block;
-  font-size: var(--font-size-sub);
-  color: var(--color-text-secondary);
+  color: var(--color-warn);
 }
 
 .list { padding: 0 var(--space-md); }
@@ -173,7 +150,7 @@ function formatDate(iso?: string): string {
 .info-icon {
   width: 32rpx;
   height: 32rpx;
-  color: #fa8c16;
+  color: var(--color-warn);
 }
 .info-label {
   font-size: var(--font-size-sub);
