@@ -28,7 +28,9 @@ interface RoleOption {
   icon: string
   title: string
   desc: string
-  bg: string
+  /** 主题色变量名（--role-driver / --role-sales / --role-company），渲染时拼成 gradient */
+  colorVar: string
+  colorLightVar: string
 }
 
 const roles: RoleOption[] = [
@@ -37,23 +39,31 @@ const roles: RoleOption[] = [
     icon: '/static/icons/dashboard.svg',
     title: '司机',
     desc: '查看派车单 / GPS 入园离厂 / 接收消息',
-    bg: 'linear-gradient(135deg, #1677ff 0%, #4096ff 100%)',
+    colorVar: '--role-driver',
+    colorLightVar: '--role-driver-light',
   },
   {
     role: 'salesperson',
     icon: '/static/icons/list.svg',
     title: '营销业务员',
     desc: '创建调车单 / 管理客户需求',
-    bg: 'linear-gradient(135deg, #13c2c2 0%, #36cfc9 100%)',
+    colorVar: '--role-sales',
+    colorLightVar: '--role-sales-light',
   },
   {
     role: 'company',
     icon: '/static/icons/truck.svg',
     title: '物流公司',
     desc: '确认调车单 / 派车给司机和车辆',
-    bg: 'linear-gradient(135deg, #fa8c16 0%, #ffa940 100%)',
+    colorVar: '--role-company',
+    colorLightVar: '--role-company-light',
   },
 ]
+
+/** 拼出 linear-gradient（用 token，主题切换自动适配） */
+function roleBg(colorVar: string, colorLightVar: string): string {
+  return `linear-gradient(135deg, var(${colorVar}) 0%, var(${colorLightVar}) 100%)`
+}
 
 const selectedId = ref<string>('')
 
@@ -92,7 +102,7 @@ function enterRole(role: UserRole) {
         v-for="r in roles"
         :key="r.role"
         class="role-card"
-        :style="{ background: r.bg }"
+        :style="{ background: roleBg(r.colorVar, r.colorLightVar) }"
         @click="enterRole(r.role)"
       >
         <image class="role-icon" :src="r.icon" mode="aspectFit" />
