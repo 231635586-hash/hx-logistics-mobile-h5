@@ -397,7 +397,8 @@ function errorMsg(field: string): string {
         <text class="modal-close" @click="emit('close')">×</text>
       </view>
 
-      <scroll-view class="modal-body" scroll-y>
+      <!-- 用普通 view + overflow-y: auto 替代 scroll-view（uni-app H5 scroll-view flex:1 计算不可靠，会撑爆 modal 高度） -->
+      <view class="modal-body">
         <!-- ========== 1. 基础信息 ========== -->
         <view class="form-section">
           <text class="section-title">基础信息</text>
@@ -855,7 +856,7 @@ function errorMsg(field: string): string {
         </view>
 
         <view class="form-spacer" />
-      </scroll-view>
+      </view>
 
       <!-- 底部按钮 -->
       <view v-if="!isView" class="modal-footer">
@@ -879,25 +880,27 @@ function errorMsg(field: string): string {
   background: rgba(0, 0, 0, 0.5);
   z-index: 999;
   display: flex;
-  align-items: flex-end; /* 底部对齐，避免内容多时底部按钮被截断 */
+  align-items: flex-end;
   justify-content: stretch;
   padding: 0;
 }
 
+/* Modal 容器：100vh 占满屏幕，确保 header/body/footer 三段都能计算正确高度 */
 .modal {
   background: var(--color-card);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0; /* 仅顶部圆角，底部贴屏幕 */
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   width: 100%;
   max-width: 100%;
-  height: 92vh; /* 固定高度，几乎占满整个屏幕，确保底部按钮可见 */
-  max-height: 92vh;
+  /* 关键：height 必须明确 + min-height: 0 让 flex 子项能正确收缩 */
+  height: 100vh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.16);
 }
 
-/* 顶部 drag handle（视觉提示可下拉关闭） */
+/* 顶部 drag handle */
 .modal-handle {
   width: 48rpx;
   height: 6rpx;
@@ -914,6 +917,8 @@ function errorMsg(field: string): string {
   padding: var(--space-sm) var(--space-lg);
   border-bottom: 1rpx solid var(--color-divider);
   flex-shrink: 0;
+  background: var(--color-card);
+  z-index: 2;
 }
 .modal-title {
   font-size: var(--font-size-card-title);
@@ -925,17 +930,23 @@ function errorMsg(field: string): string {
   color: var(--color-text-placeholder);
   line-height: 1;
   padding: 0 var(--space-sm);
-  min-width: 56rpx; /* 触摸目标 */
+  min-width: 56rpx;
   min-height: 56rpx;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+
+/* 关键修复：uni-app H5 端 scroll-view flex:1 计算不可靠，会撑爆 modal 高度。
+   改用普通 view + overflow-y: auto（WebKit 原生滚动，iOS 弹性良好） */
 .modal-body {
-  flex: 1;
+  flex: 1 1 0;        /* flex:1 + min-height:0 让子项能收缩 */
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch; /* iOS 弹性滚动 */
   padding: 0 var(--space-lg);
-  /* 不再 max-height，由父容器高度约束 */
 }
+
 .modal-footer {
   display: flex;
   gap: var(--space-md);
@@ -944,6 +955,7 @@ function errorMsg(field: string): string {
   border-top: 1rpx solid var(--color-divider);
   background: var(--color-card);
   flex-shrink: 0;
+  z-index: 2;
 }
 
 .form-spacer { height: 40rpx; }
