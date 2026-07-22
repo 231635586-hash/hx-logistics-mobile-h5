@@ -164,7 +164,7 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
         v-if="dispatches.length === 0"
         icon="/static/icons/list.svg"
         title="还没有调车单"
-        desc="点 [创建] Tab 开始录入"
+        desc="点右下角【+】开始录入"
       >
         <button class="empty-btn" @click="emit('switchTab', 'create')">立即创建</button>
       </EmptyState>
@@ -234,6 +234,11 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
           >取消</button>
         </view>
       </view>
+    </view>
+
+    <!-- ===== 浮动新建按钮（圆形 icon FAB，仅当有调车单时显示） ===== -->
+    <view v-if="props.dispatches.length > 0" class="fab-wrap" @click="emit('switchTab', 'create')">
+      <image class="fab-icon" src="/static/icons/plus.svg" mode="aspectFit" />
     </view>
   </view>
 </template>
@@ -456,5 +461,39 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
   padding: 4rpx 12rpx;
   border-radius: var(--radius-pill);
   font-weight: var(--font-weight-medium);
+}
+
+/* ===== 浮动新建按钮（圆形 icon FAB，与库存 Tab 同款） ===== */
+.fab-wrap {
+  position: fixed;
+  right: var(--space-md);
+  bottom: 180rpx;
+  z-index: 50;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: var(--role-sales, var(--color-brand));
+  color: var(--color-text-on-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(22, 119, 255, 0.32);
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out-quart);
+}
+.fab-wrap:active {
+  transform: scale(0.92);
+  opacity: 0.9;
+}
+.fab-icon {
+  width: 56rpx;
+  height: 56rpx;
+  color: var(--color-text-on-brand);
+  filter: brightness(0) invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-wrap { transition: none; }
 }
 </style>

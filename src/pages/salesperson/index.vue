@@ -224,16 +224,10 @@ watch(
               <text class="welcome-name">{{ DEFAULT_SALESPERSON.name }}</text>
             </view>
           </view>
-          <!-- D-Fix-5：右侧容器（[+] 按钮 + avatar）固定贴右 -->
+          <!-- D-Fix-5：右侧容器（avatar）固定贴右 -->
+          <!-- P-Fix-3：调车单 Tab 的 [+] 按钮已从 header 移至右下角 FAB
+              （与库存 Tab 同款视觉，移动端规范） -->
           <view class="header-right">
-            <!-- D-Fix-4：调车单 Tab 右上角圆形 + 按钮（替代 D-Fix-3 顶部全宽按钮） -->
-            <view
-              v-if="activeTab === 'orders'"
-              class="header-create-btn"
-              @click="switchTab('create')"
-            >
-              <image class="header-create-icon" src="/static/icons/plus.svg" mode="aspectFit" />
-            </view>
             <view class="welcome-avatar">
               <text>{{ DEFAULT_SALESPERSON.name.charAt(0) }}</text>
             </view>
