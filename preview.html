@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>华翔司机端 H5 - PhoneFrame 预览（单页 5 Tab）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+    color: #fff;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .header p {
+    font-size: 14px;
+    opacity: 0.7;
+  }
+  .header .device-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    margin-top: 12px;
+  }
+
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .phone-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .phone-label {
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    font-weight: 500;
+    text-align: center;
+    max-width: 390px;
+  }
+  .phone-label .name {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .phone-label .desc {
+    font-size: 12px;
+    opacity: 0.7;
+  }
+
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: #1a1a1a;
+    border-radius: 56px;
+    padding: 12px;
+    box-shadow:
+      0 0 0 2px #2a2a2a,
+      0 0 0 4px #0a0a0a,
+      0 30px 80px rgba(0, 0, 0, 0.6),
+      0 10px 30px rgba(0, 0, 0, 0.4);
+    position: relative;
+    overflow: hidden;
+  }
+  .phone::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 30px;
+    background: #1a1a1a;
+    border-radius: 0 0 18px 18px;
+    z-index: 10;
+  }
+  .phone::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    top: 110px;
+    width: 3px;
+    height: 32px;
+    background: #2a2a2a;
+    border-radius: 2px 0 0 2px;
+  }
+
+  .screen {
+    width: 100%;
+    height: 100%;
+    background: #f5f5f5;
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .screen iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #f5f5f5;
+    transform-origin: top left;
+  }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 134px;
+    height: 5px;
+    background: #fff;
+    border-radius: 3px;
+    opacity: 0.6;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .tips {
+    margin: 48px auto 0;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 24px 32px;
+    max-width: 900px;
+    font-size: 13px;
+    line-height: 1.8;
+    opacity: 0.85;
+  }
+  .tips h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+    color: #ffd666;
+  }
+  .tips code {
+    background: rgba(255,255,255,0.15);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: monospace;
+    color: #95de64;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📱 华翔订单系统 H5 — PhoneFrame 预览</h1>
+  <p>iPhone 14 · 390 × 844 · v0.2.0-M2 到货处理</p>
+  <span class="device-tag">1 主页面 + 1 详情页 + 1 客户签收</span>
+</div>
+
+<div class="stage">
+
+  <!-- 主页面（5 Tab） -->
+  <div class="phone-block">
+    <div class="phone-label">
+      <span class="name">主页面（5 Tab 集成）</span>
+      <span class="desc">工作台 / 派车单 / 消息 / GPS / 我的</span>
+    </div>
+    <div class="phone">
+      <div class="screen">
+        <iframe src="/pages/driver/orders/index" scrolling="auto"></iframe>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情页 -->
+  <div class="phone-block">
+    <div class="phone-label">
+      <span class="name">司机端详情页</span>
+      <span class="desc">点击列表中某条订单跳转<br>arrived_by_gps 显示「确认到达」按钮</span>
+    </div>
+    <div class="phone">
+      <div class="screen">
+        <iframe src="/pages/driver/order-detail/index?id=mock-dispatch-m2-002" scrolling="auto"></iframe>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 客户签收 H5（v0.2.0-M2 新增） -->
+  <div class="phone-block">
+    <div class="phone-label">
+      <span class="name">客户签收 H5（M2 新增）</span>
+      <span class="desc">PC 生成链接 → 客户扫码进入<br>3 步：查看订单 → 上传照片 → 确认签收</span>
+    </div>
+    <div class="phone">
+      <div class="screen">
+        <iframe id="sign-iframe" src="" scrolling="auto"></iframe>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+    <div style="margin-top: 16px;">
+      <button id="gen-sign-btn" style="
+        background: #52c41a;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        font-size: 13px;
+        cursor: pointer;
+        font-weight: 500;
+      ">
+        🔗 生成测试链接
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="tips">
+  <h3>📋 v0.2.0-M2 到货处理流程</h3>
+  <p>• <strong>完整链路</strong>：派车 → dispatched → entering → loading → leaving → <strong>in_transit → arrived_by_gps → driver_confirmed → customer_signed</strong> → completed</p>
+  <p>• <strong>司机端</strong>：到达客户园区后，GPS 自动判定 → H5 显示「确认到达」按钮</p>
+  <p>• <strong>PC 端</strong>：司机确认后，PC 生成客户签收链接（带 24h token）→ 调度员发给客户</p>
+  <p>• <strong>客户签收</strong>：客户扫码进入 → 上传 ≥1 张照片 → 确认签收 → 订单完成</p>
+  <p>• <strong>演示按钮</strong>：点击上方「生成测试链接」会用 mock 数据生成链接载入右侧 iframe</p>
+  <p>• <strong>设计规范</strong>：<code>docs/standards/mobile-h5-design.md</code></p>
+</div>
+
+<script>
+  // 演示用：生成测试 token 加载到客户签收 iframe
+  // 注意：uni-app H5 默认用 hash 路由（createWebHashHistory）
+  // 正确路径：'/#/pages/customer/sign/index?token=xxx'
+  function generateToken(dispatchId, expiresInHours) {
+    const now = Date.now()
+    const payload = {
+      dispatchId,
+      issuedAt: now,
+      expiresAt: now + expiresInHours * 60 * 60 * 1000,
+      nonce: Math.random().toString(36).slice(2, 10),
+    }
+    return btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+  }
+  document.getElementById('gen-sign-btn').addEventListener('click', function() {
+    const token = generateToken('mock-dispatch-m2-003', 24)
+    const iframe = document.getElementById('sign-iframe')
+    iframe.src = '/#/pages/customer/sign/index?token=' + token
+  })
+  // 初始载入：直接打开客户签收页面（演示用）
+  (function() {
+    const token = generateToken('mock-dispatch-m2-003', 24)
+    const iframe = document.getElementById('sign-iframe')
+    iframe.src = '/#/pages/customer/sign/index?token=' + token
+  })()
+</script>
+
+</body>
+</html>

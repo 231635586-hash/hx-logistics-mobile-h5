@@ -1,0 +1,55 @@
+{
+  "pages": [
+    {
+      "path": "pages/driver/orders/index",
+      "style": {
+        "navigationBarTitleText": "我的派车单"
+      }
+    },
+    {
+      "path": "pages/driver/order-detail/index",
+      "style": {
+        "navigationBarTitleText": "派车单详情",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#1677ff",
+        "enablePullDownRefresh": false
+      }
+    },
+    {
+      "path": "pages/role-select/index",
+      "style": {
+        "navigationBarTitleText": "选择角色",
+        "navigationBarBackgroundColor": "#1677ff",
+        "navigationBarTextStyle": "white",
+        "enablePullDownRefresh": false
+      }
+    },
+    {
+      "path": "pages/salesperson/index",
+      "style": {
+        "navigationBarTitleText": "业务员工作台"
+      }
+    },
+    {
+      "path": "pages/company/index",
+      "style": {
+        "navigationBarTitleText": "物流公司工作台"
+      }
+    },
+    {
+      "path": "pages/error/index",
+      "style": {
+        "navigationBarTitleText": "出错了",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#ff4d4f",
+        "enablePullDownRefresh": false
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "华翔订单",
+    "navigationBarBackgroundColor": "#1677ff",
+    "backgroundColor": "#F5F5F5"
+  }
+}
