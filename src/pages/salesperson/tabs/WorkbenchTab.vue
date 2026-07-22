@@ -2,11 +2,15 @@
 /**
  * 工作台 Tab（业务员视角，D-Fix-7 从司机端迁移 + 适配）
  *
- * 数据来源：dispatchList (props from salesperson/index.vue, 已按 salespersonId 过滤)
- * 业务定位：业务员作为「管理者」,能看更多数据(我创建的订单 KPI / 轨迹)
+ * 数据来源：
+ *  - dispatchList（props from salesperson/index.vue，按 salespersonId 过滤）
+ *  - inventoryList（props from salesperson/index.vue，按 salespersonId 过滤）
+ *
+ * 业务定位：业务员作为「管理者」，能看更多数据（订单 KPI / 库存概览 / 业绩）
  *
  * 设计要点：
- *  - 4 维统计：总单数 / 进行中 / 待出发 / 已完成（语义对齐 Web 端 DispatchSchedulePage）
+ *  - 4 维订单统计：总单数 / 进行中 / 待出发 / 已完成
+ *  - 我的库存概览：5 状态 chip + 数字（点击跳库存 Tab）
  *  - 当前进行中：第一个 active 的订单
  *  - 最近轨迹：mock 演示数据（5 节点）
  *  - 主题色：业务员用 --role-sales（青色）
@@ -14,24 +18,40 @@
 
 import { computed } from 'vue'
 import type { DispatchMock } from '@/mock/dispatches'
+import type { Inventory } from '@/types/shared/inventory'
 import { ACTIVE_STATUSES, DISPATCH_STATUS_MAP } from '@/constants/dispatchStatus'
+import { INVENTORY_STATUS_LABEL } from '@/types/shared/inventory'
 
 const props = defineProps<{
   dispatchList: DispatchMock[]
+  inventoryList: Inventory[]
 }>()
 
 const emit = defineEmits<{
   (e: 'goDetail', item: DispatchMock): void
-  (e: 'switchTab', tab: 'orders'): void
+  (e: 'switchTab', tab: 'orders' | 'inventory'): void
 }>()
 
-// 4 维统计
+// 4 维订单统计
 const wbStats = computed(() => ({
   total: props.dispatchList.length,
   active: props.dispatchList.filter((d) => ACTIVE_STATUSES.includes(d.status)).length,
   pending: props.dispatchList.filter((d) => ['pending_confirm', 'confirmed', 'draft'].includes(d.status)).length,
   done: props.dispatchList.filter((d) => ['completed', 'cancelled'].includes(d.status)).length,
 }))
+
+// 我的库存概览（5 状态 chip）
+const inventoryByStatus = computed(() => {
+  const map = {
+    all: props.inventoryList.length,
+    in_stock: 0,
+    locked: 0,
+    shipped: 0,
+    voided: 0,
+  } as Record<'all' | 'in_stock' | 'locked' | 'shipped' | 'voided', number>
+  for (const i of props.inventoryList) map[i.status]++
+  return map
+})
 
 // 当前进行中（mock：取第一个 active 的订单）
 const currentActive = computed(() => {
@@ -52,7 +72,7 @@ const recentTimeline = computed(() => {
 
 <template>
   <view class="tab-pane">
-    <!-- 4 维统计 -->
+    <!-- 4 维订单统计 -->
     <view class="wb-stats">
       <view class="wb-stat" @click="emit('switchTab', 'orders')">
         <text class="wb-stat-num">{{ wbStats.total }}</text>
@@ -69,6 +89,36 @@ const recentTimeline = computed(() => {
       <view class="wb-stat success">
         <text class="wb-stat-num">{{ wbStats.done }}</text>
         <text class="wb-stat-label">已完成</text>
+      </view>
+    </view>
+
+    <!-- 我的库存概览（5 状态 chip） -->
+    <view class="wb-inventory" @click="emit('switchTab', 'inventory')">
+      <view class="wb-inventory-header">
+        <text class="wb-inventory-title">我的库存</text>
+        <text class="wb-inventory-link">查看全部 ›</text>
+      </view>
+      <view class="wb-inventory-chips">
+        <view class="wb-inv-chip">
+          <text class="wb-inv-num">{{ inventoryByStatus.all }}</text>
+          <text class="wb-inv-label">总项数</text>
+        </view>
+        <view class="wb-inv-chip status-in-stock">
+          <text class="wb-inv-num">{{ inventoryByStatus.in_stock }}</text>
+          <text class="wb-inv-label">{{ INVENTORY_STATUS_LABEL.in_stock }}</text>
+        </view>
+        <view class="wb-inv-chip status-locked">
+          <text class="wb-inv-num">{{ inventoryByStatus.locked }}</text>
+          <text class="wb-inv-label">{{ INVENTORY_STATUS_LABEL.locked }}</text>
+        </view>
+        <view class="wb-inv-chip status-shipped">
+          <text class="wb-inv-num">{{ inventoryByStatus.shipped }}</text>
+          <text class="wb-inv-label">{{ INVENTORY_STATUS_LABEL.shipped }}</text>
+        </view>
+        <view class="wb-inv-chip status-voided">
+          <text class="wb-inv-num">{{ inventoryByStatus.voided }}</text>
+          <text class="wb-inv-label">{{ INVENTORY_STATUS_LABEL.voided }}</text>
+        </view>
       </view>
     </view>
 
@@ -146,6 +196,64 @@ const recentTimeline = computed(() => {
 /* D-Fix-7：业务员主题色（青色 sales） */
 .wb-stat.highlight .wb-stat-num { color: var(--role-sales); }
 .wb-stat.success .wb-stat-num { color: var(--color-status-completed); }
+
+/* ===== 我的库存概览（5 状态 chip） ===== */
+.wb-inventory {
+  background: var(--color-card);
+  margin: 0 var(--space-md) var(--space-md);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-sm);
+}
+.wb-inventory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-sm);
+  border-bottom: 1rpx solid var(--color-divider);
+}
+.wb-inventory-title {
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+.wb-inventory-link {
+  font-size: var(--font-size-sub);
+  color: var(--role-sales);
+}
+.wb-inventory-chips {
+  display: flex;
+  gap: var(--space-xs);
+}
+.wb-inv-chip {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-sm) var(--space-xs);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  min-height: 88rpx; /* 触摸目标 */
+  justify-content: center;
+}
+.wb-inv-num {
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-mono);
+  line-height: 1.2;
+}
+.wb-inv-label {
+  font-size: var(--font-size-mini);
+  color: var(--color-text-secondary);
+  margin-top: 2rpx;
+}
+/* 各状态 chip 数字着色（与库存 Tab 卡片一致） */
+.wb-inv-chip.status-in-stock .wb-inv-num { color: #52c41a; }
+.wb-inv-chip.status-locked .wb-inv-num   { color: #fa8c16; }
+.wb-inv-chip.status-shipped .wb-inv-num  { color: #1677ff; }
+.wb-inv-chip.status-voided .wb-inv-num  { color: #8c8c8c; }
 
 /* 当前进行中 */
 .wb-current {

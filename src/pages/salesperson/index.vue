@@ -247,6 +247,7 @@ watch(
       <WorkbenchTab
         v-else-if="activeTab === 'workbench'"
         :dispatch-list="myDispatches"
+        :inventory-list="myInventory"
         @go-detail="onViewDetail"
         @switch-tab="switchTab"
       />
