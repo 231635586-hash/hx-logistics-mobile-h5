@@ -5,6 +5,7 @@ import DemoControlPanel from './components/DemoControlPanel.vue'
 import { ensureCacheVersion } from './utils/cacheVersion'
 import { useYardsStore } from './stores/yards'
 import { useCustomersStore } from './stores/customers'
+import { useInventoryStore } from './stores/inventory'
 
 /**
  * 主 App 实例 — 挂载到 #app（uni-app runtime 管理）
@@ -16,10 +17,11 @@ export function createApp() {
   const app = createSSRApp(App)
   app.use(createPinia())
 
-  // P2-1：库存对齐 Web 端 — 启动时载入 yards / customers mock 数据
-  // （非持久化 store，仅内存；后续接 API 时改为异步 await）
+  // P2-1：库存对齐 Web 端 — 启动时载入字典 + 库存数据
+  // 顺序：yards/customers 先（inventory loadList 需要 yardName/customerName 注入）
   useYardsStore().loadList()
   useCustomersStore().loadList()
+  useInventoryStore().loadList()
 
   return {
     app,

@@ -12,8 +12,8 @@
  *   所有用户下次打开时旧缓存自动失效，无需手动清浏览器。
  */
 
-/** 缓存版本号：改动缓存结构后请递增（如 '2026-07-22.2'） */
-export const CACHE_VERSION = '2026-07-22.1'
+/** 缓存版本号：改动缓存结构后请递增（如 '2026-07-22.3'） */
+export const CACHE_VERSION = '2026-07-22.2'
 
 /** 版本号存储键（不受管，用于比对） */
 const VERSION_KEY = 'hx_cache_version'
@@ -22,6 +22,7 @@ const VERSION_KEY = 'hx_cache_version'
 const MANAGED_KEYS = [
   'hx_user_role',           // stores/role.ts   当前角色
   'driver_state',           // stores/driver.ts 司机完单照片(base64)等
+  'inventory_state',        // stores/inventory.ts 库存列表（P2-1 新增）
   'ui',                     // DemoControlPanel  当前 Tab
   '__last_error',           // utils/errorHandler.ts 最后一次错误
   '__inventory_just_added', // pages/salesperson  高亮标记
