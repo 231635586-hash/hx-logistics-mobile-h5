@@ -16,6 +16,15 @@
       }
     },
     {
+      "path": "pages/driver/link-verify/index",
+      "style": {
+        "navigationBarTitleText": "链接验证",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#1677ff",
+        "enablePullDownRefresh": false
+      }
+    },
+    {
       "path": "pages/role-select/index",
       "style": {
         "navigationBarTitleText": "选择角色",

@@ -295,8 +295,24 @@ function copyAddress() {
 
 // ❌ v0.3.0-M2.2 删除：shareSignUrl
 
+import { verifyToken, buildDetailUrl } from '@/utils/shareLinkGuard'
+
 onLoad((query: any) => {
-  dispatchId.value = query?.id || 'mock-dispatch-012'
+  const id = query?.id || 'mock-dispatch-012'
+  const token = query?.token
+
+  // M2: 分享链接 token 校验
+  // 真实阶段：调 POST /api/dispatch/verify
+  const verifyResult = verifyToken(id, token)
+  if (!verifyResult.valid) {
+    // 校验失败 → 跳手机号验证页
+    uni.redirectTo({
+      url: `/pages/driver/link-verify/index?orderId=${encodeURIComponent(id)}&token=${encodeURIComponent(token || '')}`,
+    })
+    return
+  }
+
+  dispatchId.value = id
   loadDetail(dispatchId.value)
 })
 </script>
