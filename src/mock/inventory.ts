@@ -11,7 +11,7 @@
  *  - salesperon MyDispatchesTab P0-2 修复后已补 salespersonId，inventory 同样补齐
  */
 
-import type { Inventory } from '@/types/inventory'
+import type { Inventory } from '@/types/shared/inventory'
 
 export type { Inventory }
 

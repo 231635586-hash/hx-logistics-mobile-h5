@@ -1,0 +1,101 @@
+/* ==============================================================
+ * 华翔物流司机端 H5 · 全局样式 global.css
+ * --------------------------------------------------------------
+ * 说明：本文件在原工程中被 App.vue @import 引用但缺失（拆分为
+ *   独立项目 hx-logistics-h5 时依据 App.vue 注释 + mobile-design-system
+ *   skill 规范重建，2026-07-22）。
+ *
+ * 职责（对应 App.vue 注释）：
+ *   1. 链式加载设计 token（tokens.css）
+ *   2. 按钮反馈（按压 scale(.985)，不用位移）
+ *   3. 触摸目标（最小 88rpx ≈ 44px，符合移动端可点击下限）
+ *   4. reduced-motion 强制降级（不可妥协）
+ *   5. 三态模板（empty / loading / error 的基础布局类，
+ *      具体交互由 EmptyState.vue / AppSkeleton.vue 组件承载）
+ *
+ * 参考：~/.claude/skills/mobile-design-system/references/motion.md
+ * ============================================================== */
+
+/* 1. 链式加载 token（必须置顶，@import 需在其它规则之前） */
+@import './tokens.css';
+
+/* 2. 基础 reset ------------------------------------------------ */
+* ,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+page,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-base);
+  color: var(--color-text-primary);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* 3. 按钮反馈 + 触摸目标 --------------------------------------- */
+/* 按压反馈用 scale 而非位移（skill preflight 要求） */
+.hx-tappable,
+button,
+.btn {
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out-quart),
+              opacity var(--motion-fast) var(--ease-out-quart);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hx-tappable:active,
+button:active,
+.btn:active {
+  transform: scale(0.985);
+  opacity: 0.9;
+}
+
+/* 触摸目标下限：44px ≈ 88rpx */
+.hx-tappable,
+button,
+.btn {
+  min-height: 88rpx;
+}
+
+/* 4. reduced-motion 强制降级（不可妥协） ----------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 5. 三态模板（基础布局，细节交给组件） ------------------------ */
+.hx-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64rpx 48rpx;
+  text-align: center;
+  color: var(--color-text-secondary);
+  gap: 24rpx;
+}
+
+.hx-state--empty {
+  color: var(--color-text-placeholder);
+}
+
+.hx-state--loading {
+  color: var(--color-status-loading-text);
+}
+
+.hx-state--error {
+  color: var(--color-danger-text);
+}
