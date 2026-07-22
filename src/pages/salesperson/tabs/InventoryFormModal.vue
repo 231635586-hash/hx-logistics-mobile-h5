@@ -876,24 +876,24 @@ function errorMsg(field: string): string {
 /* ===== Modal 外层（Bottom Sheet 抽屉模式，移动端规范） ===== */
 .modal-mask {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 999;
-  display: flex;
-  align-items: flex-end;
-  justify-content: stretch;
-  padding: 0;
+  z-index: 9999;
 }
 
-/* Modal 容器：100vh 占满屏幕，确保 header/body/footer 三段都能计算正确高度 */
+/* Modal 容器：absolute + inset:0 相对 mask 100% 占满
+   （不用 vh 单位，避免 iOS Safari 地址栏 / Chrome dynamic toolbar 影响实际高度） */
 .modal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: var(--color-card);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  width: 100%;
-  max-width: 100%;
-  /* 关键：height 必须明确 + min-height: 0 让 flex 子项能正确收缩 */
-  height: 100vh;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -937,13 +937,12 @@ function errorMsg(field: string): string {
   justify-content: center;
 }
 
-/* 关键修复：uni-app H5 端 scroll-view flex:1 计算不可靠，会撑爆 modal 高度。
-   改用普通 view + overflow-y: auto（WebKit 原生滚动，iOS 弹性良好） */
+/* Body: 用普通 view + overflow-y: auto（替代 scroll-view，避免 flex:1 计算不可靠撑爆 modal） */
 .modal-body {
-  flex: 1 1 0;        /* flex:1 + min-height:0 让子项能收缩 */
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch; /* iOS 弹性滚动 */
+  -webkit-overflow-scrolling: touch;
   padding: 0 var(--space-lg);
 }
 
