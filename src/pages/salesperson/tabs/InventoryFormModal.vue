@@ -977,7 +977,7 @@ function errorMsg(field: string): string {
 }
 .form-label.required::before {
   content: '*';
-  color: #ff4d4f;
+  color: var(--color-danger);
   margin-right: 2rpx;
 }
 .form-input {
@@ -994,14 +994,14 @@ function errorMsg(field: string): string {
 }
 .form-input[disabled] { color: var(--color-text-secondary); opacity: 0.7; }
 .form-input.has-error {
-  border-color: #ff4d4f;
-  background: rgba(255, 77, 79, 0.04);
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
 }
 .form-placeholder { color: var(--color-text-placeholder); }
 .form-error {
   display: block;
   font-size: var(--font-size-mini);
-  color: #ff4d4f;
+  color: var(--color-danger);
   margin-top: 4rpx;
 }
 .form-hint {
@@ -1059,8 +1059,8 @@ function errorMsg(field: string): string {
   border: 1rpx solid transparent;
 }
 .select-trigger.has-error {
-  border-color: #ff4d4f;
-  background: rgba(255, 77, 79, 0.04);
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
 }
 .select-value {
   font-size: var(--font-size-body);
@@ -1083,8 +1083,8 @@ function errorMsg(field: string): string {
   border: 1rpx solid transparent;
 }
 .picker-trigger.has-error {
-  border-color: #ff4d4f;
-  background: rgba(255, 77, 79, 0.04);
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
 }
 .picker-value { font-size: var(--font-size-body); color: var(--color-text-primary); }
 .picker-placeholder { font-size: var(--font-size-body); color: var(--color-text-placeholder); }
