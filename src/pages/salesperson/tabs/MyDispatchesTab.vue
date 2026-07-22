@@ -68,12 +68,18 @@ const filteredDispatches = computed(() => {
   return list
 })
 
-// ===== KPI（基于 filtered 后） =====
-const kpiTotal = computed(() => filteredDispatches.value.length)
-const kpiInProgress = computed(() => filteredDispatches.value.filter((d) =>
-  ['pending_confirm', 'confirmed', 'dispatched', 'queued', 'entering', 'loading', 'leaving', 'in_transit', 'arrived', 'driver_confirmed'].includes(d.status)
-).length)
-const kpiCompleted = computed(() => filteredDispatches.value.filter((d) => d.status === 'completed').length)
+// ===== 各状态数量（用于状态 Tab 徽章，与库存 Tab 同款） =====
+// P-Fix-2：之前用 KPI 卡片展示 8/5/1，与下方 6 状态 Tab 重复；删除 KPI，仅保留状态 Tab 数量徽章。
+const statusCount = computed<Record<StatusFilter, number>>(() => ({
+  all: sortedDispatches.value.length,
+  pending_confirm: sortedDispatches.value.filter((d) => d.status === 'pending_confirm').length,
+  confirmed: sortedDispatches.value.filter((d) => d.status === 'confirmed').length,
+  in_progress: sortedDispatches.value.filter((d) =>
+    ['dispatched', 'queued', 'entering', 'loading', 'leaving', 'in_transit', 'arrived', 'driver_confirmed'].includes(d.status)
+  ).length,
+  completed: sortedDispatches.value.filter((d) => d.status === 'completed').length,
+  cancelled: sortedDispatches.value.filter((d) => d.status === 'cancelled').length,
+}))
 
 // ===== 状态流转节点（5 节点，与 P0-5 之前保持一致） =====
 const flowNodes = [
@@ -119,23 +125,7 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
 
 <template>
   <view class="tab-pane">
-    <!-- ===== 顶部 3 统计 ===== -->
-    <view class="stat-row">
-      <view class="stat-item">
-        <text class="stat-num">{{ kpiTotal }}</text>
-        <text class="stat-label">总单数</text>
-      </view>
-      <view class="stat-item highlight">
-        <text class="stat-num">{{ kpiInProgress }}</text>
-        <text class="stat-label">进行中</text>
-      </view>
-      <view class="stat-item success">
-        <text class="stat-num">{{ kpiCompleted }}</text>
-        <text class="stat-label">已完成</text>
-      </view>
-    </view>
-
-    <!-- ===== 状态筛选 ===== -->
+    <!-- ===== 状态筛选（含数量徽章，与库存 Tab 同款） ===== -->
     <scroll-view class="status-filter-row" scroll-x>
       <view
         v-for="f in statusFilters"
@@ -144,7 +134,8 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
         :class="{ active: statusFilter === f.key }"
         @click="statusFilter = f.key"
       >
-        {{ f.label }}
+        <text class="status-chip-label">{{ f.label }}</text>
+        <text class="status-chip-count">{{ statusCount[f.key] }}</text>
       </view>
     </scroll-view>
 
@@ -250,39 +241,16 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
 <style scoped>
 .tab-pane { padding-bottom: 40rpx; }
 
-/* 顶部 3 统计 */
-.stat-row {
-  background: var(--color-card);
-  margin: var(--space-md);
-  border-radius: var(--radius-lg);
-  padding: var(--space-md);
-  display: flex;
-  justify-content: space-around;
-  box-shadow: var(--shadow-sm);
-}
-.stat-item { flex: 1; text-align: center; }
-.stat-num {
-  display: block;
-  font-size: var(--font-size-display);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-  margin-bottom: 4rpx;
-}
-.stat-label {
-  font-size: var(--font-size-mini);
-  color: var(--color-text-secondary);
-}
-.stat-item.highlight .stat-num { color: var(--role-sales); }
-.stat-item.success .stat-num { color: var(--color-status-completed); }
-
-/* ===== 状态筛选 ===== */
+/* ===== 状态筛选（含数量徽章，与库存 Tab 同款） ===== */
 .status-filter-row {
   white-space: nowrap;
-  padding: 0 var(--space-md);
+  padding: var(--space-md);
   margin-bottom: var(--space-sm);
 }
 .status-chip {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   padding: var(--space-xs) var(--space-md);
   margin-right: var(--space-xs);
   font-size: var(--font-size-sub);
@@ -290,6 +258,7 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
   background: var(--color-card);
   border: 1rpx solid var(--color-divider);
   border-radius: var(--radius-pill);
+  min-height: 56rpx; /* 触摸目标 */
 }
 .status-chip.active {
   background: var(--role-sales);
@@ -297,6 +266,13 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
   border-color: var(--role-sales);
   font-weight: var(--font-weight-semibold);
 }
+.status-chip-label { line-height: 1; }
+.status-chip-count {
+  font-size: var(--font-size-mini);
+  font-family: var(--font-family-mono);
+  opacity: 0.7;
+}
+.status-chip.active .status-chip-count { opacity: 0.85; }
 
 /* ===== 方向筛选 ===== */
 .direction-row {
@@ -341,8 +317,8 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
   border-radius: var(--radius-md);
   font-size: var(--font-size-body);
   padding: 0 var(--space-xl);
-  height: 80rpx;
-  line-height: 80rpx;
+  min-height: 88rpx; /* mobile-design-system 触摸目标 */
+  line-height: 88rpx;
   margin-top: var(--space-md);
 }
 
@@ -430,7 +406,7 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
 .flow-node.done .flow-line { background: var(--color-status-completed); }
 .flow-node.active .flow-dot {
   background: var(--role-sales);
-  box-shadow: 0 0 0 6rpx rgba(19, 194, 194, 0.2);
+  box-shadow: 0 0 0 6rpx var(--role-sales-light);
 }
 .flow-node.active .flow-label {
   color: var(--role-sales);
@@ -447,7 +423,7 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
 }
 .btn-detail {
   flex: 1;
-  min-height: 72rpx;
+  min-height: 88rpx; /* mobile-design-system 触摸目标 */
   background: var(--color-brand-bg);
   color: var(--role-sales);
   border: 1rpx solid var(--role-sales);
@@ -461,10 +437,10 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
 }
 .btn-cancel {
   flex: 1;
-  min-height: 72rpx;
+  min-height: 88rpx; /* mobile-design-system 触摸目标 */
   background: var(--color-card);
-  color: #ff4d4f;
-  border: 1rpx solid #ff4d4f;
+  color: var(--color-danger);
+  border: 1rpx solid var(--color-danger);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sub);
   font-weight: var(--font-weight-medium);
