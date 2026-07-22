@@ -97,8 +97,11 @@ function handleClick(e: any) {
 }
 
 /* ===== 尺寸 ===== */
+/* sm: 72rpx (36dp) — 接近 44dp 触摸目标下限，用于库存卡操作按钮等紧凑场景
+   md: 80rpx (40dp) — 标准
+   lg: 96rpx (48dp) — 大按钮 / 主行动 */
 .app-btn-sm {
-  min-height: 64rpx;
+  min-height: 72rpx;
   padding: 0 var(--space-md);
   font-size: var(--font-size-sub);
 }
@@ -120,7 +123,7 @@ function handleClick(e: any) {
   border: none;
 }
 .app-btn-primary:not(.app-btn-disabled):active {
-  background: var(--color-brand-dark, #0958d9);
+  background: var(--color-brand-active);
   transform: scale(0.985);
 }
 
@@ -144,11 +147,11 @@ function handleClick(e: any) {
 
 .app-btn-danger {
   background: var(--color-card);
-  color: #ff4d4f;
-  border: 1rpx solid #ff4d4f;
+  color: var(--color-danger);
+  border: 1rpx solid var(--color-danger);
 }
 .app-btn-danger:not(.app-btn-disabled):active {
-  background: rgba(255, 77, 79, 0.06);
+  background: var(--color-danger-bg);
 }
 
 /* ===== 块级 ===== */
