@@ -1,28 +1,29 @@
 <script setup lang="ts">
 /**
- * v0.3.0-M2.2 + P1-3：业务员工作台
+ * v0.3.0-M2.2 + P1-3 + P2-1：业务员工作台
  *
  * Tab（v0.3-MVP 3 个 + P1-3 新增库存）：
- *  ① 调车单  - 我创建的调车单(状态 流转可见)
- *  ② 创建调车单  - 5 步引导(MVP 简化为单页表单,后续可拆 5 页)
+ *  ① 调车单    - 我创建的调车单(状态 流转可见)
+ *  ② 创建调车单 - 5 步引导(MVP 简化为单页表单,后续可拆 5 页)
  *  ③ 库存 (P1-3 新增) - 我维护的库存 + 快速改数量 + 新建商品
- *  ④ 我的        - 业务员身份 + 切换角色
+ *  ④ 我的      - 业务员身份 + 切换角色
  *
- * 架构：router + state hub(跟 driver orders/index.vue 同款 Plan B 模式)
- *
- * 设计动机(v0.3-MVP 简化):
- *  - 调车单创建业务字段多,5 步引导虽然 UX 好,但 MVP 阶段单页表单够用
- *  - 拆 5 个 page 路由 + 步骤状态管理是 v0.4 优化项
+ * P2-1 接入 store：
+ *  - 库存数据从 useInventoryStore() 来（持久化）
+ *  - 按 salesPersonId 过滤（mobile-h5 业务员只看到自己的）
+ *  - InventoryFormModal 三种模式：create/edit/view
+ *  - view/edit 通过同一 Modal 复用，参数 item + mode 切换
  */
 
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useUiStore } from '@/stores/ui'
 import { useRoleStore } from '@/stores/role'
+import { useInventoryStore } from '@/stores/inventory'
 import { MOCK_DISPATCHES, type DispatchMock } from '@/mock/dispatches'
-import { MOCK_INVENTORY, type Inventory } from '@/mock/inventory'
 import { DEFAULT_SALESPERSON } from '@/mock/salespeople'
+import type { Inventory } from '@/types/shared/inventory'
 
 import MyDispatchesTab from './tabs/MyDispatchesTab.vue'
 import CreateDispatchForm from './tabs/CreateDispatchForm.vue'
@@ -36,30 +37,31 @@ import AppSkeleton from '@/components/AppSkeleton.vue'
 const initialLoading = ref(true)
 
 /**
- * v0.3.0-M2.2 + P1-3：业务员工作台
- *
- * 设计动机(v0.3-MVP 简化):
- *  - 调车单创建业务字段多,5 步引导虽然 UX 好,但 MVP 阶段单页表单够用
- *  - 拆 5 个 page 路由 + 步骤状态管理是 v0.4 优化项
+ * v0.3.0-M2.2 + P1-3 + P2-1：业务员工作台
  *
  * Why SalespersonTabKey 本地类型：
  *  - driver 端 TabKey 是 5 个（workbench/orders/messages/gps/me）
- *  - salesperson 端 4 个（orders/create/inventory/me），完全不同
+ *  - salesperson 端 5 个（workbench/orders/create/inventory/me），完全不同
  *  - uiStore.activeTab 类型是 TabKey（driver），salesperson 用本地类型 + 类型断言兼容
  */
-type SalespersonTabKey = 'workbench' | 'orders' | 'create' | 'inventory' | 'me'  // D-Fix-7：新增 workbench
+type SalespersonTabKey = 'workbench' | 'orders' | 'create' | 'inventory' | 'me'
 
 const uiStore = useUiStore()
 const roleStore = useRoleStore()
+const inventoryStore = useInventoryStore()
 const { activeTab } = storeToRefs(uiStore)
 
 // 当前业务员身份(M0 阶段固定 mock-sp-001,M3 接统一账户后从 store 读)
 const currentSalespersonId = ref(DEFAULT_SALESPERSON.id)
 
+// 库存 store 数据（持久化）+ 按当前业务员过滤
+const { list: inventoryList } = storeToRefs(inventoryStore)
+const myInventory = computed<Inventory[]>(() =>
+  inventoryList.value.filter((i) => i.salesPersonId === currentSalespersonId.value),
+)
+
 // 我创建的调车单列表(local copy,onShow 时 reload)
 const myDispatches = ref<DispatchMock[]>([])
-// v0.3.0-M2.2 + P1-3：我维护的库存列表（按 salespersonId 过滤）
-const myInventory = ref<Inventory[]>([])
 
 function loadMyDispatches() {
   myDispatches.value = MOCK_DISPATCHES.filter(
@@ -67,10 +69,25 @@ function loadMyDispatches() {
   )
 }
 
-function loadMyInventory() {
-  myInventory.value = MOCK_INVENTORY.filter(
-    (i) => i.salesPersonId === currentSalespersonId.value,
-  )
+// P2-1：库存 Modal 状态（create/edit/view 三种模式共用）
+type InventoryModalState =
+  | { mode: 'create' }
+  | { mode: 'edit' | 'view'; item: Inventory }
+  | null
+
+const inventoryModal = ref<InventoryModalState>(null)
+
+function openCreateInventory() {
+  inventoryModal.value = { mode: 'create' }
+}
+function openEditInventory(item: Inventory) {
+  inventoryModal.value = { mode: 'edit', item }
+}
+function openViewInventory(item: Inventory) {
+  inventoryModal.value = { mode: 'view', item }
+}
+function closeInventoryModal() {
+  inventoryModal.value = null
 }
 
 onLoad(() => {
@@ -81,7 +98,6 @@ onLoad(() => {
   // 角色进入即重置 activeTab,避免从其他角色切过来时残留的 tab key 命中不到本角色 Tab 列表
   uiStore.resetForRole('salesperson')
   loadMyDispatches()
-  loadMyInventory()
   // O1：模拟数据加载延迟后关闭骨架屏（mock 阶段用 setTimeout 演示效果）
   setTimeout(() => {
     initialLoading.value = false
@@ -90,7 +106,6 @@ onLoad(() => {
 
 onShow(() => {
   loadMyDispatches()
-  loadMyInventory()
 })
 
 function switchTab(tab: SalespersonTabKey) {
@@ -132,59 +147,59 @@ function onCancel(item: DispatchMock) {
   })
 }
 
-// D-Fix-1 v2：4 个库存操作按钮 handler
-//   - onRemoveInventory: 真做（删除已入库库存并同步 mock）
-//   - onViewInventory / onEditInventory / onDispatchFromInventory: 临时 toast 占位
-//     （InventoryFormModal 暂不支持 view/edit 模式，CreateDispatchForm 暂不支持
-//      inventoryId 预填，后续 commit 扩展）
+// ===== P2-1：库存 4 个操作按钮 handler =====
 
 function onViewInventory(item: Inventory) {
-  // 后续 commit 扩展 InventoryFormModal 支持 view 模式（readonly 弹窗）
-  uni.showToast({ title: `查看「${item.materialName}」功能开发中`, icon: 'none' })
+  openViewInventory(item)
 }
 
 function onEditInventory(item: Inventory) {
-  // 后续 commit 扩展 InventoryFormModal 支持 edit 模式
-  uni.showToast({ title: `编辑「${item.materialName}」功能开发中`, icon: 'none' })
+  openEditInventory(item)
 }
 
-function onDispatchFromInventory(item: Inventory) {
-  // 后续 commit 扩展 CreateDispatchForm 支持 inventoryId 预填（已写入 storage 标记）
-  uni.showToast({ title: `从「${item.materialName}」发起调车功能开发中`, icon: 'none' })
+function onDispatchFromInventory(_item: Inventory) {
+  // P2-1：调车入口由 CreateDispatchForm 流程承担；这里给出友好提示
+  uni.showToast({ title: '请到调车单页发起调车', icon: 'none' })
 }
 
 function onRemoveInventory(item: Inventory) {
   uni.showModal({
     title: '确认删除',
-    content: `确认删除库存「${item.materialName}」? 仅可删除已入库库存,删除后不可恢复`,
+    content: `确认删除库存「${item.materialName}」? 仅可删除已入库库存，删除后不可恢复`,
     confirmText: '确认删除',
     cancelText: '取消',
     confirmColor: '#ff4d4f',
     success: (res) => {
       if (!res.confirm) return
-      // 1) 从 myInventory 移除
-      const idx = myInventory.value.findIndex((i) => i.id === item.id)
-      if (idx >= 0) myInventory.value.splice(idx, 1)
-      // 2) 同步 MOCK_INVENTORY
-      const mockIdx = MOCK_INVENTORY.findIndex((i) => i.id === item.id)
-      if (mockIdx >= 0) MOCK_INVENTORY.splice(mockIdx, 1)
+      inventoryStore.removeInventory(item.id)
       uni.showToast({ title: '已删除', icon: 'success' })
     },
   })
 }
 
-// P1-3：业务员新建商品（InventoryFormModal emit created）
-function onCreatedInventory(item: Inventory) {
-  myInventory.value.unshift(item)
-  MOCK_INVENTORY.unshift(item)
-  uni.setStorageSync('__inventory_just_added', item.id) // 用于「我的」Tab 显示高亮（可选）
+// P2-1：InventoryFormModal 三种回调
+function onCreatedInventory(_item: Inventory) {
+  // store.create 已在 Modal 内调，无需重复；只做 toast/标记
+  uni.setStorageSync('__inventory_just_added', _item.id) // 「我的」Tab 高亮标记
+  closeInventoryModal()
 }
 
-// P1-3：底部【新建商品】浮动按钮触发
-const showInventoryForm = ref(false)
-function openInventoryForm() {
-  showInventoryForm.value = true
+function onUpdatedInventory(_item: Inventory) {
+  // store.update 已在 Modal 内调，无需重复
+  closeInventoryModal()
 }
+
+function onCloseInventoryModal() {
+  closeInventoryModal()
+}
+
+// 角色切换监听（DemoControlPanel 切换角色时）— 关闭已打开的 Modal 避免状态残留
+watch(
+  () => roleStore.currentUserId,
+  () => {
+    closeInventoryModal()
+  },
+)
 </script>
 
 <template>
@@ -255,7 +270,7 @@ function openInventoryForm() {
       <InventoryTab
         v-else-if="activeTab === 'inventory'"
         :inventory="myInventory"
-        @create-new="openInventoryForm"
+        @create-new="openCreateInventory"
         @view="onViewInventory"
         @edit="onEditInventory"
         @dispatch="onDispatchFromInventory"
@@ -283,11 +298,14 @@ function openInventoryForm() {
       </view>
     </view>
 
-    <!-- v0.3.0-M2.2 + P1-3：新建商品 Modal（库存 Tab 用） -->
+    <!-- P2-1：库存 Modal（create / edit / view 三模式复用） -->
     <InventoryFormModal
-      v-if="showInventoryForm"
-      @close="showInventoryForm = false"
+      v-if="inventoryModal"
+      :item="inventoryModal.mode === 'create' ? null : inventoryModal.item"
+      :mode="inventoryModal.mode"
+      @close="onCloseInventoryModal"
       @created="onCreatedInventory"
+      @updated="onUpdatedInventory"
     />
   </view>
 </template>
