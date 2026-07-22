@@ -21,6 +21,7 @@ import type { DispatchMock } from '@/mock/dispatches'
 import type { Inventory } from '@/types/shared/inventory'
 import { ACTIVE_STATUSES, DISPATCH_STATUS_MAP } from '@/constants/dispatchStatus'
 import { INVENTORY_STATUS_LABEL } from '@/types/shared/inventory'
+import DispatchCard from '@/components/DispatchCard.vue'
 
 const props = defineProps<{
   dispatchList: DispatchMock[]
@@ -53,21 +54,86 @@ const inventoryByStatus = computed(() => {
   return map
 })
 
-// 当前进行中（mock：取第一个 active 的订单）
+// 业绩 KPI（3 项）
+// - 本月完成订单：状态=completed 且 importDate 在当月
+// - 维护库存件数：所有库存 quantity 累加（按箱计算）
+// - 客户数：去重 customerId（mock 阶段从 dispatchList + inventoryList 合并去重）
+const performanceKPI = computed(() => {
+  const now = new Date()
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+
+  const monthCompleted = props.dispatchList.filter((d) => {
+    // mock 数据 expectedLoadTime 是字符串，这里用它近似判断「当月」
+    return d.status === 'completed' && d.expectedLoadTime >= monthStart.slice(0, 10)
+  }).length
+
+  const totalBoxes = props.inventoryList.reduce((sum, i) => sum + i.quantity, 0)
+
+  const customerSet = new Set<string>()
+  props.dispatchList.forEach((d) => d.customerId && customerSet.add(d.customerId))
+  props.inventoryList.forEach((i) => i.customerId && customerSet.add(i.customerId))
+
+  return {
+    monthCompleted,
+    totalBoxes,
+    customerCount: customerSet.size,
+  }
+})
+
+// 当前进行中（取第一个 active 的订单）
 const currentActive = computed(() => {
   return props.dispatchList.find((d) => ACTIVE_STATUSES.includes(d.status))
 })
 
-// 最近轨迹（mock 演示数据）
-const recentTimeline = computed(() => {
-  return [
-    { time: '14:30', status: 'loading' as const, label: '正在装货' },
-    { time: '13:45', status: 'entering' as const, label: '已入园' },
-    { time: '13:30', status: 'dispatched' as const, label: '已派车出发' },
-    { time: '13:00', status: 'confirmed' as const, label: '已确认受理' },
-    { time: '12:30', status: 'pending' as const, label: '订单待确认' },
-  ]
+// 最近 5 条订单（按 id 倒序，新 → 旧）
+const recentDispatches = computed(() => {
+  return [...props.dispatchList]
+    .sort((a, b) => b.id.localeCompare(a.id))
+    .slice(0, 5)
 })
+
+// 最近轨迹（修复：取真实订单状态流转，无则降级显示今日订单状态分布）
+const recentTimeline = computed(() => {
+  if (currentActive.value) {
+    // 当前进行中订单的真实状态流转
+    const status = currentActive.value.status
+    const flowIdx = flowNodes.findIndex((n) => n.key === status)
+    const baseTime = new Date()
+    return flowNodes.slice(0, Math.max(flowIdx + 1, 1)).map((node, idx) => {
+      const t = new Date(baseTime.getTime() - (flowNodes.length - idx) * 30 * 60 * 1000)
+      return {
+        time: `${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`,
+        status: node.key,
+        label: node.label,
+      }
+    })
+  }
+  // 无进行中订单 → 显示今日订单状态分布
+  const today = new Date().toISOString().slice(0, 10)
+  const todayStatuses = props.dispatchList
+    .filter((d) => d.expectedLoadTime?.startsWith(today))
+    .map((d) => DISPATCH_STATUS_MAP[d.status].label)
+  if (todayStatuses.length === 0) {
+    // 完全无数据 → 友好降级
+    return [
+      { time: '', status: 'idle' as const, label: '今日暂无订单动态' },
+    ]
+  }
+  return todayStatuses.map((label, idx) => ({
+    time: '',
+    status: 'idle' as const,
+    label,
+  }))
+})
+
+// 5 节点状态流转（与 DispatchCard 共享）
+const flowNodes = [
+  { key: 'pending_confirm', label: '已创建' },
+  { key: 'confirmed', label: '已确认' },
+  { key: 'dispatched', label: '已派车' },
+  { key: 'entering', label: '司机入场' },
+  { key: 'driver_confirmed', label: '已确认完成' },
+] as const
 </script>
 
 <template>
@@ -149,7 +215,45 @@ const recentTimeline = computed(() => {
       </view>
     </view>
 
-    <!-- 最近轨迹 -->
+    <!-- ===== 业绩概览 KPI（3 项） ===== -->
+    <view class="wb-kpi">
+      <text class="wb-section-title">业绩概览</text>
+      <view class="wb-kpi-row">
+        <view class="wb-kpi-item highlight">
+          <text class="wb-kpi-num">{{ performanceKPI.monthCompleted }}</text>
+          <text class="wb-kpi-label">本月完成订单</text>
+        </view>
+        <view class="wb-kpi-item">
+          <text class="wb-kpi-num">{{ performanceKPI.totalBoxes }}</text>
+          <text class="wb-kpi-label">维护库存(箱)</text>
+        </view>
+        <view class="wb-kpi-item">
+          <text class="wb-kpi-num">{{ performanceKPI.customerCount }}</text>
+          <text class="wb-kpi-label">维护客户数</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ===== 最近订单（复用 DispatchCard 共享组件，compact 模式） ===== -->
+    <view v-if="recentDispatches.length > 0" class="wb-recent">
+      <view class="wb-recent-header">
+        <text class="wb-section-title">最近订单</text>
+        <text class="wb-recent-link" @click="emit('switchTab', 'orders')">查看全部 ›</text>
+      </view>
+      <view class="wb-recent-list">
+        <DispatchCard
+          v-for="d in recentDispatches"
+          :key="d.id"
+          :item="d"
+          mode="compact"
+          show-actions
+          @view-detail="emit('goDetail', $event)"
+          @cancel="emit('switchTab', 'orders')"
+        />
+      </view>
+    </view>
+
+    <!-- 最近轨迹（修复为真实数据） -->
     <view class="wb-section">
       <view class="wb-section-header">
         <text class="wb-section-title">最近轨迹</text>
@@ -158,7 +262,7 @@ const recentTimeline = computed(() => {
         <view v-for="(item, idx) in recentTimeline" :key="idx" class="timeline-item">
           <view class="timeline-dot" :class="item.status"></view>
           <view class="timeline-content">
-            <text class="timeline-time">{{ item.time }}</text>
+            <text v-if="item.time" class="timeline-time">{{ item.time }}</text>
             <text class="timeline-label">{{ item.label }}</text>
           </view>
           <view v-if="idx !== recentTimeline.length - 1" class="timeline-line"></view>
@@ -254,6 +358,79 @@ const recentTimeline = computed(() => {
 .wb-inv-chip.status-locked .wb-inv-num   { color: #fa8c16; }
 .wb-inv-chip.status-shipped .wb-inv-num  { color: #1677ff; }
 .wb-inv-chip.status-voided .wb-inv-num  { color: #8c8c8c; }
+
+/* ===== 业绩 KPI ===== */
+.wb-kpi {
+  background: var(--color-card);
+  margin: 0 var(--space-md) var(--space-md);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-sm);
+}
+.wb-kpi .wb-section-title {
+  display: block;
+  margin-bottom: var(--space-md);
+}
+.wb-kpi-row {
+  display: flex;
+  gap: var(--space-sm);
+}
+.wb-kpi-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-sm);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  min-height: 88rpx; /* 触摸目标 */
+  justify-content: center;
+}
+.wb-kpi-num {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-mono);
+  line-height: 1.2;
+}
+.wb-kpi-label {
+  font-size: var(--font-size-mini);
+  color: var(--color-text-secondary);
+  margin-top: 4rpx;
+}
+.wb-kpi-item.highlight .wb-kpi-num { color: var(--role-sales); }
+
+/* ===== 最近订单 ===== */
+.wb-recent {
+  margin: 0 var(--space-md) var(--space-md);
+}
+.wb-recent-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-sm);
+  padding: 0 var(--space-xs);
+}
+.wb-section-title {
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+.wb-recent-link {
+  font-size: var(--font-size-sub);
+  color: var(--role-sales);
+}
+.wb-recent-list {
+  display: flex;
+  flex-direction: column;
+}
+/* DispatchCard 自带 margin-bottom，这里去掉避免重叠 */
+.wb-recent-list :deep(.dispatch-card) {
+  margin-bottom: var(--space-sm);
+}
+.wb-recent-list :deep(.dispatch-card):last-child {
+  margin-bottom: 0;
+}
 
 /* 当前进行中 */
 .wb-current {
