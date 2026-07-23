@@ -32,11 +32,15 @@ const submitting = ref(false)
 const errorMsg = ref('')
 
 onLoad((query: any) => {
-  orderId.value = query?.orderId || ''
+  orderId.value = query?.orderId || query?.id || ''
   token.value = query?.token || ''
   if (!orderId.value) {
     errorMsg.value = '缺少订单参数'
+    return
   }
+
+  // 兼容历史验证链接：当前环境取消手机号强制验证，直接进入对应订单详情。
+  uni.reLaunch({ url: buildDetailUrl(orderId.value, token.value) })
 })
 
 const canSubmit = computed(
@@ -60,19 +64,26 @@ function onSubmit() {
     return
   }
 
-  // 校验通过 → 缓存 + 跳详情
+  // 校验通过后直接替换页面栈进入对应订单详情，不能返回验证页。
   saveVerified(orderId.value, phone.value)
-  uni.showToast({ title: '验证成功', icon: 'success' })
-  setTimeout(() => {
-    uni.redirectTo({
-      url: buildDetailUrl(orderId.value, token.value),
-    })
-  }, 600)
-}
-
-function onFillDemo() {
-  phone.value = '13800000000'
-  code.value = '123456'
+  const detailUrl = buildDetailUrl(orderId.value, token.value)
+  uni.reLaunch({
+    url: detailUrl,
+    success: () => {
+      submitting.value = false
+    },
+    fail: (error) => {
+      // H5 静态部署兜底：使用 hash 路由替换当前地址并保留订单参数。
+      if (typeof window !== 'undefined') {
+        window.location.replace(`/#${detailUrl}`)
+        return
+      }
+      submitting.value = false
+      errorMsg.value = '详情页打开失败，请重试'
+      console.error('[link-verify] reLaunch failed:', error)
+      uni.showToast({ title: errorMsg.value, icon: 'none' })
+    },
+  })
 }
 </script>
 
@@ -128,10 +139,6 @@ function onFillDemo() {
       >
         {{ submitting ? '验证中...' : '验证并查看订单' }}
       </button>
-
-      <view class="form-tip" @click="onFillDemo">
-        💡 演示模式：点此自动填入手机号 + 验证码
-      </view>
     </view>
 
     <!-- 底部说明 -->
@@ -267,14 +274,6 @@ function onFillDemo() {
   opacity: 0.5;
   background: var(--color-text-placeholder, #9ca3af);
 }
-.form-tip {
-  margin-top: var(--space-md, 24rpx);
-  text-align: center;
-  font-size: 24rpx;
-  color: var(--color-brand, #1677ff);
-  padding: var(--space-sm, 16rpx);
-}
-.form-tip:active { opacity: 0.7; }
 
 /* ===== 底部说明 ===== */
 .footer-tip {

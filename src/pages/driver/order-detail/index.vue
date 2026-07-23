@@ -295,24 +295,10 @@ function copyAddress() {
 
 // ❌ v0.3.0-M2.2 删除：shareSignUrl
 
-import { verifyToken, buildDetailUrl } from '@/utils/shareLinkGuard'
-
 onLoad((query: any) => {
-  const id = query?.id || 'mock-dispatch-012'
-  const token = query?.token
-
-  // M2: 分享链接 token 校验
-  // 真实阶段：调 POST /api/dispatch/verify
-  const verifyResult = verifyToken(id, token)
-  if (!verifyResult.valid) {
-    // 校验失败 → 跳手机号验证页
-    uni.redirectTo({
-      url: `/pages/driver/link-verify/index?orderId=${encodeURIComponent(id)}&token=${encodeURIComponent(token || '')}`,
-    })
-    return
-  }
-
-  dispatchId.value = id
+  // 当前演示环境不再强制手机号验证，分享链接直接按订单 ID 加载详情。
+  // token 参数保留给后续真实后端鉴权使用。
+  dispatchId.value = query?.id || 'mock-dispatch-012'
   loadDetail(dispatchId.value)
 })
 </script>
